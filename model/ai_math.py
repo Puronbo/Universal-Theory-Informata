@@ -16,6 +16,7 @@ The module implements the exact part only. ``AI_MATH.md`` records the boundary.
 
 from __future__ import annotations
 
+import math
 from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import TypeGuard, cast
@@ -32,6 +33,27 @@ def _index(value: int, minimum: int, name: str) -> int:
     if value < minimum:
         raise ValueError(f"{name} must be at least {minimum}, got {value}")
     return value
+
+
+def _probability(value: float, name: str) -> float:
+    """Return ``value`` after checking that it lies in ``[0, 1]``."""
+    if isinstance(value, bool):
+        raise ValueError(f"{name} must be a number")
+    try:
+        number = float(value)
+    except (TypeError, ValueError):
+        raise ValueError(f"{name} must be a number") from None
+    if not math.isfinite(number) or not 0.0 <= number <= 1.0:
+        raise ValueError(f"{name} must lie in [0, 1]")
+    return number
+
+
+def _open_probability(value: float, name: str) -> float:
+    """Return ``value`` after checking that it lies strictly in ``(0, 1)``."""
+    number = _probability(value, name)
+    if number <= 0.0 or number >= 1.0:
+        raise ValueError(f"{name} must lie strictly between 0 and 1")
+    return number
 
 
 # Finite agents --------------------------------------------------------------
@@ -412,6 +434,85 @@ def unanimous_prediction(
     return None
 
 
+# Finite-class generalization ------------------------------------------------
+
+
+def agreement_probability(error: float, samples: int) -> float:
+    """Return the probability that a hypothesis with ``error`` fits all samples.
+
+    Under independent sampling, a hypothesis that is wrong with probability
+    ``error`` agrees with all ``samples`` examples with probability
+    ``(1 - error) ** samples``.
+
+    Raises:
+        ValueError: If ``error`` is outside ``[0, 1]`` or ``samples`` is
+            negative or not an integer.
+    """
+    error = _probability(error, "error")
+    samples = _index(samples, 0, "samples")
+    return (1.0 - error) ** samples
+
+
+def union_bound(hypothesis_count: int, error: float, samples: int) -> float:
+    """Return the union bound on seeing any consistent hypothesis with ``error``.
+
+    For a finite class of size ``H``, the probability that some member with
+    true error ``error`` fits all ``samples`` examples is at most
+
+        min(1, H * (1 - error) ** samples).
+
+    Raises:
+        ValueError: If a size or probability is invalid.
+    """
+    count = _index(hypothesis_count, 1, "hypothesis_count")
+    error = _probability(error, "error")
+    samples = _index(samples, 0, "samples")
+    return min(1.0, count * (1.0 - error) ** samples)
+
+
+def generalization_bound(hypothesis_count: int, samples: int, delta: float) -> float:
+    """Return the finite-class error bound at confidence ``1 - delta``.
+
+    Using ``(1 - error) ** samples <= exp(-error * samples)`` and the union
+    bound, choosing
+
+        error = (log H + log(1 / delta)) / samples
+
+    makes the failure probability at most ``delta``. The result is capped at
+    ``1``; a cap means the bound is vacuous at this sample size.
+
+    Assumptions: independent samples, a finite hypothesis class, and at least
+    one consistent hypothesis (the realizable case). These are the standard
+    conditions for the bound, not conclusions of this module.
+
+    Raises:
+        ValueError: If a size or probability is invalid.
+    """
+    count = _index(hypothesis_count, 1, "hypothesis_count")
+    samples = _index(samples, 1, "samples")
+    delta = _open_probability(delta, "delta")
+    bound = (math.log(count) + math.log(1.0 / delta)) / samples
+    return min(1.0, bound)
+
+
+def sample_complexity(hypothesis_count: int, epsilon: float, delta: float) -> int:
+    """Return the samples needed for error at most ``epsilon``.
+
+    This is the smallest integer ``m`` with
+
+        (log H + log(1 / delta)) / m <= epsilon.
+
+    Assumptions are those of :func:`generalization_bound`.
+
+    Raises:
+        ValueError: If a size or probability is invalid.
+    """
+    count = _index(hypothesis_count, 1, "hypothesis_count")
+    epsilon = _open_probability(epsilon, "epsilon")
+    delta = _open_probability(delta, "delta")
+    return math.ceil((math.log(count) + math.log(1.0 / delta)) / epsilon)
+
+
 # Finite proof search --------------------------------------------------------
 
 
@@ -570,9 +671,11 @@ __all__ = [
     "FiniteAgent",
     "Instruction",
     "agent_count",
+    "agreement_probability",
     "check_derivation",
     "consistent_with",
     "derive",
+    "generalization_bound",
     "hypothesis_count",
     "is_formula",
     "learn_hypothesis",
@@ -583,7 +686,9 @@ __all__ = [
     "prop_implication",
     "prop_variable",
     "run_program",
+    "sample_complexity",
     "truth_table",
     "unanimous_prediction",
+    "union_bound",
     "version_space",
 ]

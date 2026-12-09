@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import math
+
 import pytest
 
 from model.ai_math import (
@@ -10,9 +12,11 @@ from model.ai_math import (
     FiniteAgent,
     Instruction,
     agent_count,
+    agreement_probability,
     check_derivation,
     consistent_with,
     derive,
+    generalization_bound,
     hypothesis_count,
     is_formula,
     learn_hypothesis,
@@ -23,8 +27,10 @@ from model.ai_math import (
     prop_implication,
     prop_variable,
     run_program,
+    sample_complexity,
     truth_table,
     unanimous_prediction,
+    union_bound,
     version_space,
 )
 
@@ -363,6 +369,110 @@ def test_predictions_at_rejects_bad_inputs() -> None:
     ],
 )
 def test_version_space_rejects_invalid_inputs(call: object) -> None:
+    with pytest.raises(ValueError):
+        call()  # type: ignore[operator]
+
+
+def test_agreement_probability() -> None:
+    assert agreement_probability(0.5, 4) == pytest.approx(0.0625)
+    assert agreement_probability(0.0, 10) == 1.0
+    assert agreement_probability(1.0, 3) == 0.0
+    assert agreement_probability(0.5, 0) == 1.0
+
+
+@pytest.mark.parametrize(
+    "call",
+    [
+        lambda: agreement_probability(-0.1, 1),
+        lambda: agreement_probability(1.1, 1),
+        lambda: agreement_probability(True, 1),
+        lambda: agreement_probability("x", 1),
+        lambda: agreement_probability(float("nan"), 1),
+        lambda: agreement_probability(float("inf"), 1),
+        lambda: agreement_probability(0.5, -1),
+        lambda: agreement_probability(0.5, True),
+    ],
+)
+def test_agreement_probability_rejects_invalid_inputs(call: object) -> None:
+    with pytest.raises(ValueError):
+        call()  # type: ignore[operator]
+
+
+def test_union_bound() -> None:
+    assert union_bound(1, 0.5, 4) == pytest.approx(0.0625)
+    assert union_bound(32, 0.5, 4) == 1.0
+    assert union_bound(1, 0.0, 3) == 1.0
+    assert union_bound(1, 1.0, 0) == 1.0
+
+
+@pytest.mark.parametrize(
+    "call",
+    [
+        lambda: union_bound(0, 0.5, 1),
+        lambda: union_bound(True, 0.5, 1),
+        lambda: union_bound(16, -0.1, 1),
+        lambda: union_bound(16, 1.1, 1),
+        lambda: union_bound(16, 0.5, -1),
+        lambda: union_bound(16, 0.5, True),
+    ],
+)
+def test_union_bound_rejects_invalid_inputs(call: object) -> None:
+    with pytest.raises(ValueError):
+        call()  # type: ignore[operator]
+
+
+def test_generalization_bound_matches_the_closed_form() -> None:
+    expected = (math.log(16) + math.log(20)) / 100
+    assert generalization_bound(16, 100, 0.05) == pytest.approx(expected)
+    assert generalization_bound(1, 100, 0.5) == pytest.approx(math.log(2) / 100)
+    assert generalization_bound(16, 1, 0.05) == 1.0
+
+
+def test_generalization_bound_is_monotone() -> None:
+    assert generalization_bound(16, 1000, 0.05) < generalization_bound(16, 100, 0.05)
+    assert generalization_bound(100, 100, 0.05) > generalization_bound(16, 100, 0.05)
+    assert generalization_bound(16, 100, 0.01) > generalization_bound(16, 100, 0.1)
+
+
+@pytest.mark.parametrize(
+    "call",
+    [
+        lambda: generalization_bound(0, 1, 0.5),
+        lambda: generalization_bound(16, 0, 0.5),
+        lambda: generalization_bound(16, True, 0.5),
+        lambda: generalization_bound(16, 1, 0.0),
+        lambda: generalization_bound(16, 1, 1.0),
+        lambda: generalization_bound(16, 1, -0.1),
+        lambda: generalization_bound(16, 1, 1.1),
+        lambda: generalization_bound(16, 1, True),
+    ],
+)
+def test_generalization_bound_rejects_invalid_inputs(call: object) -> None:
+    with pytest.raises(ValueError):
+        call()  # type: ignore[operator]
+
+
+def test_sample_complexity_rounds_up() -> None:
+    assert sample_complexity(16, 0.1, 0.05) == 58
+    assert sample_complexity(1, 0.5, 0.5) == 2
+    samples = sample_complexity(16, 0.1, 0.05)
+    assert generalization_bound(16, samples, 0.05) <= 0.1
+
+
+@pytest.mark.parametrize(
+    "call",
+    [
+        lambda: sample_complexity(0, 0.1, 0.05),
+        lambda: sample_complexity(16, 0.0, 0.05),
+        lambda: sample_complexity(16, 1.0, 0.05),
+        lambda: sample_complexity(16, -0.1, 0.05),
+        lambda: sample_complexity(16, 1.1, 0.05),
+        lambda: sample_complexity(16, 0.1, 0.0),
+        lambda: sample_complexity(16, 0.1, 1.0),
+        lambda: sample_complexity(16, 0.1, True),
+    ],
+)
+def test_sample_complexity_rejects_invalid_inputs(call: object) -> None:
     with pytest.raises(ValueError):
         call()  # type: ignore[operator]
 

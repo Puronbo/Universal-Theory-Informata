@@ -33,7 +33,8 @@ All notable changes to this project are documented here. The format follows
 - `model/ai_math.py`: the finite core behind "AI is math and math is AI" —
   finite agents as functions, finite programs as strings, a five-opcode stack
   interpreter, finite Boolean hypothesis classes searched for consistency,
-  the exact version space and its disagreement limit, and checked modus-ponens
+  the exact version space and its disagreement limit, the finite-class union
+  bound and its sample complexity, and checked modus-ponens
   derivations found by bounded search, with `AI_MATH.md` and a deterministic
   example. The identity claim itself is labelled as interpretation.
 - `lean/Model/AIMath.lean`: Lean mirror of the finite counts — agents

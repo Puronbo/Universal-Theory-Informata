@@ -6,8 +6,9 @@ Run from the repository root:
 
 The first block treats an agent as a finite function and counts the policies.
 The second block runs a finite stack program. The third block learns a Boolean
-function by finite search. The fourth block searches for a propositional
-derivation and checks it line by line.
+function by finite search, and the fourth reports the sample complexity of the
+finite-class bound. The fifth block searches for a propositional derivation and
+checks it line by line.
 """
 
 from __future__ import annotations
@@ -31,6 +32,7 @@ from model.ai_math import (
     prop_implication,
     prop_variable,
     run_program,
+    sample_complexity,
     unanimous_prediction,
     version_space,
 )
@@ -96,6 +98,17 @@ def main() -> None:
     print(f"consistent    {len(space)} of {hypothesis_count(features)}")
     print(f"on {unseen}: {predictions_at(space, unseen)}")
     print(f"unanimous     {unanimous_prediction(space, unseen)}")
+    print()
+
+    print("== the finite-class bound is quantitative ==")
+    h = hypothesis_count(features)
+    epsilon = 0.1
+    delta = 0.05
+    samples_needed = sample_complexity(h, epsilon, delta)
+    print(f"class size    {h}")
+    print(f"error budget  {epsilon}")
+    print(f"confidence    {1.0 - delta:.2f}")
+    print(f"samples       {samples_needed}")
     print()
 
     print("== a proof is a checked finite list ==")

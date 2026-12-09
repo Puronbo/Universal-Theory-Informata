@@ -107,6 +107,35 @@ space still has 8 tables, and on an unseen input both labels occur. This is the
 exact reason the module does not claim generalization beyond the finite class:
 consistency with samples leaves a set of functions, not a unique answer.
 
+### 3.2 The finite-class error bound
+
+The version space is the exact object; the standard bound is its quantitative
+shadow. If a hypothesis has true error \(\epsilon\), independent samples miss
+that error with probability \((1-\epsilon)^m\) after \(m\) draws. Over a class
+of \(H\) functions, the union bound gives
+
+\[
+\Pr[\text{some } \epsilon\text{-bad member survives}] \le H(1-\epsilon)^m .
+\]
+
+`agreement_probability(error, m)` returns \((1-\epsilon)^m\) and
+`union_bound(H, error, m)` returns the capped product. Setting the bound equal
+to a confidence budget \(\delta\) and using \((1-\epsilon)^m\le e^{-\epsilon m}\)
+yields the familiar sample complexity
+
+\[
+m \ge \frac{\log H + \log(1/\delta)}{\epsilon}.
+\]
+
+`generalization_bound(H, m, delta)` returns
+\((\log H+\log(1/\delta))/m\) capped at 1, and
+`sample_complexity(H, epsilon, delta)` returns the ceiling of the right-hand
+side. For \(H=16\), \(\epsilon=0.1\), \(\delta=0.05\), this is 58 samples. The
+bound assumes independent samples, a finite class, and a consistent survivor;
+those are the standard conditions, stated here as assumptions rather than
+proved. It bounds generalization within the finite class — it does not make the
+class the truth.
+
 ## 4. Mathematics is a finite search whose output is checkable
 
 Fix a propositional language with variables and implication. A formula is a
@@ -170,6 +199,8 @@ with different status labels.
 - Learning a consistent hypothesis is a finite search over that class.
 - The version space is the exact set of consistent hypotheses, and disagreement
   on an unseen input is explicit.
+- The finite-class error bound and its sample complexity are the standard
+  union-bound statements, with their assumptions stated.
 - A propositional derivation is a finite list checked by a finite procedure.
 - Finding a derivation by modus-ponens closure is a finite search.
 - These are standard finite statements, implemented exactly.
