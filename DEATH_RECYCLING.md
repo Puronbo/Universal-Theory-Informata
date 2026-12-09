@@ -77,6 +77,13 @@ Landauer's principle, and the energy cost is at least
 E\ge k_BT\ln 2\,H(p).
 \]
 
+The per-bit cost \(k_BT\ln 2\) is not re-derived here. Its canonical statement
+is the Landauer entry in `VACUUM_INFO.md` (§3, "Protect", and the quantitative
+table in §4), and its single implementation is
+`model.vacuum_info.landauer_energy`. `erasure_ledger(state, temperature)`
+imports that function and multiplies the shared per-bit cost by the erased
+bits, so the two documents cannot drift apart.
+
 `erasure_ledger(state, temperature)` returns
 
 - `bits_before = H(p)`,
@@ -179,3 +186,5 @@ leaves it at \(0.278072\ldots\) bits; a reset of either axis sends it to zero.
   2nd ed. Wiley. (Entropy, mutual information, and data processing.)
 - `model/info_recycling.py`, `tests/test_info_recycling.py`, and
   `examples/death_recycling.py` for the executable form.
+- `VACUUM_INFO.md` for the canonical Landauer cost and
+  `model.vacuum_info.landauer_energy` for its implementation.

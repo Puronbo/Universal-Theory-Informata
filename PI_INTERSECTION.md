@@ -117,6 +117,23 @@ The certifying interval has width below \(10^{-50}\), and the returned
 doubling budget is exhausted, `pin_digits` raises `ValueError` rather than
 returning an uncertified prefix.
 
+### Verifying a supplied prefix
+
+`verify_prefix(text)` runs the same test in the other direction. It accepts a
+string of the form `"3.<digits>"`, pins that many digits, and compares the
+integer truncations. A single wrong or rounded digit raises `ValueError`; a
+correct prefix returns the same `PinnedPi` certificate that `pin_digits` would
+produce. The check never trusts the string: the certificate comes from the
+rational interval.
+
+```python
+from model.pi_intersection import verify_prefix
+
+verify_prefix("3.14159")   # returns a PinnedPi
+verify_prefix("3.1416")    # raises ValueError: rounded, not truncated
+verify_prefix("3.14159!")  # raises ValueError: malformed
+```
+
 ## 5. Values
 
 The table shows the rational endpoints to 18 decimal places. The exact objects

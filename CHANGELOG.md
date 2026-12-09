@@ -19,11 +19,17 @@ All notable changes to this project are documented here. The format follows
   `isqrt` square-root bounds, and \(\pi\) as the infinite intersection
   \(\{\pi\}\), with `PI_INTERSECTION.md` and a deterministic example. The
   `pin_digits` helper refines the intersection until it certifies a requested
-  decimal prefix exactly.
+  decimal prefix exactly, and `verify_prefix` certifies or rejects a supplied
+  digit string against the same interval.
 - `model/info_recycling.py`: permutation invariance of Shannon entropy, reset
   ledgers with a Landauer lower bound, mutual information, and the
   data-processing split between relabeling and reset, with `DEATH_RECYCLING.md`
-  and a deterministic example.
+  and a deterministic example. The Landauer cost is imported from
+  `model.vacuum_info.landauer_energy`, whose canonical statement is in
+  `VACUUM_INFO.md`; `DEATH_RECYCLING.md` links there rather than re-deriving it.
+- `lean/Model/InfoRecycling.lean`: Lean mirror of the finite entropy bookkeeping
+  — permutation invariance, zero entropy after reset, the balanced ledger, and
+  a nonnegative Landauer bound.
 - `model/phenomena.py`: phenomenon → canvas-operation map, exported publicly.
 - `model/roots.py`: integer roots, including the `-1`-th root / `-1`-th power
   duality (`x^(1/e^(iπ)) = 1/x`).

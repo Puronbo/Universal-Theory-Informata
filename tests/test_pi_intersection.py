@@ -16,6 +16,7 @@ from model.pi_intersection import (
     archimedes_interval,
     archimedes_intervals,
     pin_digits,
+    verify_prefix,
 )
 
 PI_50 = "3.14159265358979323846264338327950288419716939937510"
@@ -117,7 +118,7 @@ def test_sqrt_bounds_reject_negative_values() -> None:
         lambda: archimedes_intervals(-1),
         lambda: archimedes_intervals(1, 0),
         lambda: archimedes_intervals(True),
-        lambda: archimedes_intervals(1, 1.0),
+        lambda: archimedes_intervals(1, 1.0),  # type: ignore[arg-type]
         lambda: archimedes_interval(-1),
         lambda: archimedes_intersection(-1),
     ],
@@ -186,3 +187,40 @@ def test_pinned_pi_rejects_interval_that_does_not_pin() -> None:
     narrow = PiInterval(6, Fraction(31, 10), Fraction(32, 10) + Fraction(1, 100))
     with pytest.raises(ValueError, match="upper"):
         PinnedPi(1, narrow, 31)
+
+
+@pytest.mark.parametrize("digits", [1, 2, 5, 10, 20, 30, 50])
+def test_verify_prefix_accepts_known_prefix(digits: int) -> None:
+    prefix = PI_50[: digits + 2]
+    certificate = verify_prefix(prefix)
+    assert certificate.prefix == prefix
+    assert certificate.digits == digits
+
+
+def test_verify_prefix_rejects_a_wrong_digit() -> None:
+    with pytest.raises(ValueError, match="does not match"):
+        verify_prefix("3.14159265358979323846264338327950288419716939937511")
+
+
+def test_verify_prefix_rejects_a_truncated_rounding() -> None:
+    with pytest.raises(ValueError, match="does not match"):
+        verify_prefix("3.1416")
+
+
+@pytest.mark.parametrize(
+    "prefix",
+    ["", "3", "3.", "3.14x", "2.14159", " 3.14159", "3.14159 ", "314159"],
+)
+def test_verify_prefix_rejects_malformed_strings(prefix: str) -> None:
+    with pytest.raises(ValueError, match="form"):
+        verify_prefix(prefix)
+
+
+def test_verify_prefix_rejects_non_strings() -> None:
+    with pytest.raises(ValueError, match="string"):
+        verify_prefix(3.14159)  # type: ignore[arg-type]
+
+
+def test_verify_prefix_forwards_refinement_limits() -> None:
+    with pytest.raises(ValueError, match="could not pin"):
+        verify_prefix("3.14159", precision=30, max_doublings=2)

@@ -263,7 +263,8 @@ The returned intervals are nested by construction, their widths shrink like
 \(n^{-2}\), and the infinite intersection is exactly \(\{\pi\}\). Each finite
 intersection is a rational interval, not a rational value. `pin_digits` stops
 when the endpoint floors agree, which certifies the shared decimal prefix
-exactly. The details are in `PI_INTERSECTION.md`.
+exactly; `verify_prefix` runs the same test against a supplied digit string.
+The details are in `PI_INTERSECTION.md`.
 
 `model.info_recycling` gives the finite bookkeeping behind "death as the
 recycling of information". A permutation relabels states, so Shannon entropy is
@@ -306,8 +307,10 @@ identities, and the antithesis contrast (`involution_involutive`,
 `contractOrbit_eq`, `translation_no_fixed`, `nilpotent_sq_zero`,
 `entropy_gain_pos`, `fold_invariant`, `fold_ge_two`, `fold_not_injective`,
 `log_contraction`, `exp_log_coordinate`, plus the Boolean-lattice laws in
-`Model.Lattice`). It contains no `sorry`, but it does **not** formalize the
-physical interpretation. `lake build` is part of CI.
+`Model.Lattice` and the finite entropy ledger in `Model.InfoRecycling`:
+`shannonEntropy_perm`, `shannonEntropy_reset`, `erasureLedger_total`, and
+`landauerEnergy_nonneg`). It contains no `sorry`, but it does **not** formalize
+the physical interpretation. `lake build` is part of CI.
 
 ## Known limitations
 

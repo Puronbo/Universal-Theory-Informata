@@ -17,5 +17,8 @@ lake build
 - `Model/Erosion.lean` — erosion placeholder.
 - `Model/Antithesis.lean` — involution vs contraction and nilpotent (`N² = 0`).
 - `Model/Lattice.lean` — Boolean lattice laws for pole strings.
+- `Model/InfoRecycling.lean` — finite entropy bookkeeping: permutation
+  invariance, zero entropy after reset, the balanced erasure ledger, and a
+  nonnegative Landauer bound.
 - `Model.lean` — library root imports.
 - `Main.lean` — executable entry point.

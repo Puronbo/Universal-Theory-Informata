@@ -283,9 +283,12 @@ from model.phenomena import (
 from model.pi_intersection import (
     PiIntersection,
     PiInterval,
+    PinnedPi,
     archimedes_intersection,
     archimedes_interval,
     archimedes_intervals,
+    pin_digits,
+    verify_prefix,
 )
 from model.playhead import (
     Playhead,
@@ -694,9 +697,12 @@ __all__ = [
     # Pi intersection
     "PiInterval",
     "PiIntersection",
+    "PinnedPi",
     "archimedes_interval",
     "archimedes_intervals",
     "archimedes_intersection",
+    "pin_digits",
+    "verify_prefix",
     # Superoperator
     "commutant_dimension",
     "commutes",

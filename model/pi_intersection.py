@@ -26,10 +26,13 @@ is a rational interval; the module never pretends that ``pi`` is rational.
 ``pin_digits`` refines the family until the interval determines a requested
 number of decimal digits. The test is exact: when the scaled floors of the two
 endpoints agree, every number in the interval shares that truncated decimal.
+``verify_prefix`` checks a supplied decimal string against the certified
+intersection instead of producing a prefix.
 """
 
 from __future__ import annotations
 
+import re
 from collections.abc import Iterator
 from dataclasses import dataclass
 from fractions import Fraction
@@ -44,7 +47,10 @@ __all__ = [
     "archimedes_intervals",
     "archimedes_intersection",
     "pin_digits",
+    "verify_prefix",
 ]
+
+_PREFIX_PATTERN = re.compile(r"3\.([0-9]+)")
 
 DEFAULT_DIGITS = 30
 
@@ -346,3 +352,43 @@ def pin_digits(
         f"could not pin {digits} digits within {max_doublings} doublings; "
         "increase precision or max_doublings"
     )
+
+
+def verify_prefix(
+    prefix: str,
+    *,
+    precision: int | None = None,
+    max_doublings: int | None = None,
+) -> PinnedPi:
+    """Check a supplied decimal prefix of ``pi`` against the intersection.
+
+    The prefix must have the form ``"3.<digits>"`` with at least one fractional
+    digit. The function pins the same number of digits and compares the integer
+    truncations, so a wrong digit is rejected by the same exact test that
+    certifies a correct one.
+
+    Args:
+        prefix: Decimal string such as ``"3.14159"``.
+        precision: Decimal digits for the square-root bounds; passed to
+            :func:`pin_digits`.
+        max_doublings: Maximum side doublings; passed to :func:`pin_digits`.
+
+    Returns:
+        The :class:`PinnedPi` certificate for the supplied prefix.
+
+    Raises:
+        ValueError: If the prefix is malformed, if it does not match the
+            certified digits, or if certification fails.
+    """
+    if not isinstance(prefix, str):
+        raise ValueError("prefix must be a string")
+    match = _PREFIX_PATTERN.fullmatch(prefix)
+    if match is None:
+        raise ValueError("prefix must have the form '3.<digits>' with at least one digit")
+    digits = len(match.group(1))
+    certificate = pin_digits(digits, precision=precision, max_doublings=max_doublings)
+    if int(prefix.replace(".", "")) != certificate.scaled:
+        raise ValueError(
+            f"prefix {prefix!r} does not match the certified prefix {certificate.prefix!r}"
+        )
+    return certificate

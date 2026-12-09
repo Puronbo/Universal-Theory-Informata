@@ -19,7 +19,12 @@ from fractions import Fraction
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from model.pi_intersection import archimedes_intersection, archimedes_interval, pin_digits
+from model.pi_intersection import (
+    archimedes_intersection,
+    archimedes_interval,
+    pin_digits,
+    verify_prefix,
+)
 
 
 def decimal(value: Fraction, places: int = 18) -> str:
@@ -63,6 +68,16 @@ def main() -> None:
             f"{digits:>2} digits: {pinned.prefix}  "
             f"sides={pinned.interval.sides}  width~{float(pinned.interval.width):.1e}"
         )
+    print()
+
+    print("== verifying a supplied prefix ==")
+    for candidate in ("3.14159", "3.1416", "3.14159!"):
+        try:
+            certificate = verify_prefix(candidate)
+        except ValueError as error:
+            print(f"{candidate!r:>12}: rejected ({error})")
+        else:
+            print(f"{candidate!r:>12}: certified against {certificate.digits} digits")
 
 
 if __name__ == "__main__":
