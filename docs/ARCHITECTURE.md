@@ -66,6 +66,7 @@ Matplotlib in `plotting` (lazy, inside functions).
 | `antithesis.py` | Contraction, translation, nilpotent, entropy, log conjugacy | **toy** (conceptual counter-model) |
 | `phase.py` | Complex phase, observable intensity, wavelength/wavenumber | **grounded** (standard complex arithmetic) |
 | `pi_intersection.py` | Archimedes' nested rational intervals whose intersection is `{pi}` | **grounded** (exact rational enclosures) |
+| `info_recycling.py` | Permutation invariance, reset accounting, Landauer bound, mutual information | **grounded** (standard finite information theory; the death reading is interpretation) |
 | `superoperator.py` | Liouvillian, commutant zero modes, resolvent, truncated oscillator | **grounded** (standard linear algebra) |
 | `symmetry_breaking.py` | Double-well potential, minima, curvature, toy vev | **toy** (classical mechanism) |
 | `spacebar.py` | Candidate parameters of the press: proper time, phase, ticks, mass shell | **grounded** (standard kinematics) |
@@ -260,8 +261,18 @@ inscribed and circumscribed polygons give \(n a_n<\pi<n b_n\); the module
 doubles the polygon and encloses every square root with rational `isqrt` bounds.
 The returned intervals are nested by construction, their widths shrink like
 \(n^{-2}\), and the infinite intersection is exactly \(\{\pi\}\). Each finite
-intersection is a rational interval, not a rational value. The details are in
-`PI_INTERSECTION.md`.
+intersection is a rational interval, not a rational value. `pin_digits` stops
+when the endpoint floors agree, which certifies the shared decimal prefix
+exactly. The details are in `PI_INTERSECTION.md`.
+
+`model.info_recycling` gives the finite bookkeeping behind "death as the
+recycling of information". A permutation relabels states, so Shannon entropy is
+invariant. A reset sends the subsystem entropy to zero and adds at least that
+much entropy to the environment, with Landauer energy \(k_BT\ln 2\) per erased
+bit. A permutation preserves mutual information, while a local reset destroys
+it, which is the data-processing inequality in the smallest case. The death
+reading is a labelled model, not a physical theory; the details and the limits
+are in `DEATH_RECYCLING.md`.
 
 ## Dependencies
 
@@ -334,9 +345,14 @@ physical interpretation. `lake build` is part of CI.
 - `pi_intersection.py` returns rational enclosures whose infinite intersection
   is \(\{\pi\}\); it does not claim that \(\pi\) is rational, and the finite
   table is not a full decimal expansion.
+- `info_recycling.py` proves standard finite statements about entropy and
+  mutual information; it does not claim that biological death is a permutation
+  or a reset, that the erased information stays readable, or that the
+  environment's entropy increase equals the erased entropy in every process.
 - `IMAGINARY_UNIVERSE.md`, `BECOMING_ONE.md`, `SPACEBAR.md`, `PRESSING.md`,
-  `VACUUM_INFO.md`, `ZERO_AND_HOLES.md`, and `TOPOLOGY_EXPERIMENTS.md` record
-  which source claims are rejected or left as metaphor; they are not axiom sets.
+  `VACUUM_INFO.md`, `ZERO_AND_HOLES.md`, `TOPOLOGY_EXPERIMENTS.md`, and
+  `DEATH_RECYCLING.md` record which source claims are rejected or left as
+  metaphor; they are not axiom sets.
 - The meta-audit catches listed phrases, not every possible overclaim; prose
   review is still required.
 

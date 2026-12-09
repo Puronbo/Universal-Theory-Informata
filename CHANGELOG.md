@@ -17,7 +17,13 @@ All notable changes to this project are documented here. The format follows
   and the rooted-tree reading of `n^(n-1)`.
 - `model/pi_intersection.py`: Archimedes' nested rational intervals, outward
   `isqrt` square-root bounds, and \(\pi\) as the infinite intersection
-  \(\{\pi\}\), with `PI_INTERSECTION.md` and a deterministic example.
+  \(\{\pi\}\), with `PI_INTERSECTION.md` and a deterministic example. The
+  `pin_digits` helper refines the intersection until it certifies a requested
+  decimal prefix exactly.
+- `model/info_recycling.py`: permutation invariance of Shannon entropy, reset
+  ledgers with a Landauer lower bound, mutual information, and the
+  data-processing split between relabeling and reset, with `DEATH_RECYCLING.md`
+  and a deterministic example.
 - `model/phenomena.py`: phenomenon → canvas-operation map, exported publicly.
 - `model/roots.py`: integer roots, including the `-1`-th root / `-1`-th power
   duality (`x^(1/e^(iπ)) = 1/x`).

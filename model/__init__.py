@@ -31,6 +31,7 @@ Modules:
 - lattice: Boolean lattice of pole strings over the dual pairs.
 - phase: Complex phase, observable intensity, and wavelength/wavenumber.
 - pi_intersection: Pi as the nested intersection of Archimedean rational intervals.
+- info_recycling: Finite information bookkeeping for permutation, reset, and correlation recycling.
 - superoperator: Liouvillian commutator and commutant zero modes.
 - symmetry_breaking: Double-well potential and a nonzero vacuum value (toy model).
 - spacebar: Candidate parameters for the first-deviation press (proper time, phase, ticks).
@@ -196,6 +197,18 @@ from model.impedance import (
     resonance_w0,
     schwinger_mass_gap,
     thirring_gn_mass_gap,
+)
+from model.info_recycling import (
+    ErasureLedger,
+    cycle_permutation,
+    erasure_ledger,
+    mutual_information,
+    recycle,
+    recycled_joint,
+    reset,
+    reset_joint,
+    shannon_entropy,
+    uniform_state,
 )
 from model.latent_topology import (
     Point,
@@ -516,6 +529,17 @@ __all__ = [
     "schwinger_mass_gap",
     "thirring_gn_mass_gap",
     "grokking_delay",
+    # Information recycling
+    "ErasureLedger",
+    "cycle_permutation",
+    "erasure_ledger",
+    "mutual_information",
+    "recycle",
+    "recycled_joint",
+    "reset",
+    "reset_joint",
+    "shannon_entropy",
+    "uniform_state",
     # MP-Operator
     "mp_discriminant",
     "mp_regime",

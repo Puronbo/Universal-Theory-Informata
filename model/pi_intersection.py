@@ -22,20 +22,28 @@ family is nested by construction.
 
 The infinite intersection is the single point ``{pi}``. A finite intersection
 is a rational interval; the module never pretends that ``pi`` is rational.
+
+``pin_digits`` refines the family until the interval determines a requested
+number of decimal digits. The test is exact: when the scaled floors of the two
+endpoints agree, every number in the interval shares that truncated decimal.
 """
 
 from __future__ import annotations
 
+from collections.abc import Iterator
 from dataclasses import dataclass
 from fractions import Fraction
+from itertools import islice
 from math import isqrt
 
 __all__ = [
+    "PinnedPi",
     "PiInterval",
     "PiIntersection",
     "archimedes_interval",
     "archimedes_intervals",
     "archimedes_intersection",
+    "pin_digits",
 ]
 
 DEFAULT_DIGITS = 30
@@ -154,6 +162,49 @@ class PiIntersection:
         return self.intervals[-1].sides
 
 
+def _archimedes_stream(precision: int) -> Iterator[PiInterval]:
+    """Yield the nested Archimedes intervals forever.
+
+    ``precision`` is the number of decimal digits used for square-root bounds.
+    The generator keeps the running intersection, so every yielded interval
+    contains ``pi`` and is nested inside the previous one.
+    """
+    a_lower = a_upper = Fraction(1, 2)
+    sqrt_three_lower, sqrt_three_upper = _sqrt_bounds(Fraction(3), precision)
+    b_lower = Fraction(1) / sqrt_three_upper
+    b_upper = Fraction(1) / sqrt_three_lower
+
+    sides = 6
+    lower = sides * a_lower
+    upper = sides * b_upper
+
+    while True:
+        lower = max(lower, sides * a_lower)
+        upper = min(upper, sides * b_upper)
+        yield PiInterval(sides=sides, lower=lower, upper=upper)
+
+        x_lower = 1 - a_upper * a_upper
+        x_upper = 1 - a_lower * a_lower
+        sqrt_x_lower, sqrt_x_upper = _sqrt_interval(x_lower, x_upper, precision)
+        denominator_lower = 2 * (1 + sqrt_x_lower)
+        denominator_upper = 2 * (1 + sqrt_x_upper)
+        sqrt_denominator_lower, sqrt_denominator_upper = _sqrt_interval(
+            denominator_lower, denominator_upper, precision
+        )
+        a_lower, a_upper = (
+            a_lower / sqrt_denominator_upper,
+            a_upper / sqrt_denominator_lower,
+        )
+
+        y_lower = 1 + b_lower * b_lower
+        y_upper = 1 + b_upper * b_upper
+        sqrt_y_lower, sqrt_y_upper = _sqrt_interval(y_lower, y_upper, precision)
+        b_lower = b_lower / (1 + sqrt_y_upper)
+        b_upper = b_upper / (1 + sqrt_y_lower)
+
+        sides *= 2
+
+
 def archimedes_intervals(doublings: int, digits: int = DEFAULT_DIGITS) -> tuple[PiInterval, ...]:
     """Return the nested Archimedes intervals up to ``doublings``.
 
@@ -170,46 +221,7 @@ def archimedes_intervals(doublings: int, digits: int = DEFAULT_DIGITS) -> tuple[
     doublings = _index(doublings, 0, "doublings")
     digits = _index(digits, 1, "digits")
 
-    a_lower = a_upper = Fraction(1, 2)
-    sqrt_three_lower, sqrt_three_upper = _sqrt_bounds(Fraction(3), digits)
-    b_lower = Fraction(1) / sqrt_three_upper
-    b_upper = Fraction(1) / sqrt_three_lower
-
-    sides = 6
-    lower = sides * a_lower
-    upper = sides * b_upper
-    intervals: list[PiInterval] = []
-
-    for step in range(doublings + 1):
-        raw_lower = sides * a_lower
-        raw_upper = sides * b_upper
-        lower = max(lower, raw_lower)
-        upper = min(upper, raw_upper)
-        intervals.append(PiInterval(sides=sides, lower=lower, upper=upper))
-
-        if step < doublings:
-            x_lower = 1 - a_upper * a_upper
-            x_upper = 1 - a_lower * a_lower
-            sqrt_x_lower, sqrt_x_upper = _sqrt_interval(x_lower, x_upper, digits)
-            denominator_lower = 2 * (1 + sqrt_x_lower)
-            denominator_upper = 2 * (1 + sqrt_x_upper)
-            sqrt_denominator_lower, sqrt_denominator_upper = _sqrt_interval(
-                denominator_lower, denominator_upper, digits
-            )
-            a_lower, a_upper = (
-                a_lower / sqrt_denominator_upper,
-                a_upper / sqrt_denominator_lower,
-            )
-
-            y_lower = 1 + b_lower * b_lower
-            y_upper = 1 + b_upper * b_upper
-            sqrt_y_lower, sqrt_y_upper = _sqrt_interval(y_lower, y_upper, digits)
-            b_lower = b_lower / (1 + sqrt_y_upper)
-            b_upper = b_upper / (1 + sqrt_y_lower)
-
-            sides *= 2
-
-    return tuple(intervals)
+    return tuple(islice(_archimedes_stream(digits), doublings + 1))
 
 
 def archimedes_interval(doublings: int, digits: int = DEFAULT_DIGITS) -> PiInterval:
@@ -245,3 +257,92 @@ def archimedes_intersection(doublings: int, digits: int = DEFAULT_DIGITS) -> PiI
         ValueError: If an index is invalid.
     """
     return PiIntersection(archimedes_intervals(doublings, digits))
+
+
+@dataclass(frozen=True)
+class PinnedPi:
+    """A decimal prefix of ``pi`` certified by a rational interval.
+
+    Attributes:
+        digits: Number of fractional decimal digits pinned.
+        interval: A :class:`PiInterval` containing ``pi``.
+        scaled: ``floor(pi * 10**digits)``, the pinned integer prefix.
+    """
+
+    digits: int
+    interval: PiInterval
+    scaled: int
+
+    def __post_init__(self) -> None:
+        if isinstance(self.digits, bool) or not isinstance(self.digits, int):
+            raise ValueError("digits must be an integer")
+        if self.digits < 1:
+            raise ValueError("digits must be at least one")
+        scale = 10**self.digits
+        if self.scaled < 0 or self.scaled >= 4 * scale:
+            raise ValueError("scaled must satisfy 0 <= scaled < 4 * 10**digits")
+        if self.interval.lower < Fraction(self.scaled, scale):
+            raise ValueError("interval lower bound is below the pinned prefix")
+        if self.interval.upper >= Fraction(self.scaled + 1, scale):
+            raise ValueError("interval upper bound is above the pinned prefix")
+
+    @property
+    def prefix(self) -> str:
+        """Return the pinned decimal prefix, such as ``3.14159``."""
+        scale = 10**self.digits
+        return f"{self.scaled // scale}.{self.scaled % scale:0{self.digits}d}"
+
+    @property
+    def truncation(self) -> Fraction:
+        """Return ``scaled / 10**digits``, the truncated value."""
+        return Fraction(self.scaled, 10**self.digits)
+
+
+def pin_digits(
+    digits: int,
+    *,
+    precision: int | None = None,
+    max_doublings: int | None = None,
+) -> PinnedPi:
+    """Refine the intersection until it pins ``digits`` fractional digits.
+
+    The interval ``[lower, upper]`` pins the prefix when
+    ``floor(lower*10**digits) == floor(upper*10**digits)``. Every number in the
+    interval, ``pi`` included, then shares those truncated digits.
+
+    Args:
+        digits: Number of fractional decimal digits to pin, at least one.
+        precision: Decimal digits for the square-root bounds. Defaults to
+            ``2*digits + 30``, which keeps rounding below the polygon width.
+        max_doublings: Maximum side doublings before giving up. Defaults to
+            ``max(64, 2*digits + 64)``.
+
+    Returns:
+        A :class:`PinnedPi` with the tightest interval that pinned the prefix.
+
+    Raises:
+        ValueError: If an index is invalid or the digits cannot be pinned in
+            the allowed number of doublings.
+    """
+    digits = _index(digits, 1, "digits")
+    if precision is None:
+        precision = 2 * digits + 30
+    else:
+        precision = _index(precision, digits + 1, "precision")
+    if max_doublings is None:
+        max_doublings = max(64, 2 * digits + 64)
+    else:
+        max_doublings = _index(max_doublings, 0, "max_doublings")
+
+    scale = 10**digits
+    stream = _archimedes_stream(precision)
+    for _ in range(max_doublings + 1):
+        interval = next(stream)
+        lower_scaled = interval.lower.numerator * scale // interval.lower.denominator
+        upper_scaled = interval.upper.numerator * scale // interval.upper.denominator
+        if lower_scaled == upper_scaled:
+            return PinnedPi(digits=digits, interval=interval, scaled=lower_scaled)
+    raise ValueError(
+        f"could not pin {digits} digits within {max_doublings} doublings; "
+        "increase precision or max_doublings"
+    )

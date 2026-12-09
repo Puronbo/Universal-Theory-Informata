@@ -10,11 +10,15 @@ import pytest
 from model.pi_intersection import (
     PiIntersection,
     PiInterval,
+    PinnedPi,
     _sqrt_bounds,
     archimedes_intersection,
     archimedes_interval,
     archimedes_intervals,
+    pin_digits,
 )
+
+PI_50 = "3.14159265358979323846264338327950288419716939937510"
 
 
 def test_hexagon_bounds() -> None:
@@ -121,3 +125,64 @@ def test_sqrt_bounds_reject_negative_values() -> None:
 def test_rejects_invalid_indices(call: object) -> None:
     with pytest.raises(ValueError):
         call()  # type: ignore[operator]
+
+
+@pytest.mark.parametrize("digits", [1, 2, 5, 10, 15, 20, 30, 40, 50])
+def test_pin_digits_matches_known_prefix(digits: int) -> None:
+    assert pin_digits(digits).prefix == PI_50[: digits + 2]
+
+
+def test_pin_digits_brackets_the_truncation() -> None:
+    pinned = pin_digits(20)
+    scale = 10**20
+    assert pinned.truncation == Fraction(pinned.scaled, scale)
+    assert pinned.interval.lower >= pinned.truncation
+    assert pinned.interval.upper < Fraction(pinned.scaled + 1, scale)
+
+
+def test_pin_digits_width_is_below_one_last_place() -> None:
+    for digits in (1, 5, 20, 50):
+        assert pin_digits(digits).interval.width < Fraction(1, 10**digits)
+
+
+def test_pin_digits_interval_contains_a_known_truncation() -> None:
+    pinned = pin_digits(20)
+    truncation = Fraction(int(PI_50.replace(".", "")), 10**50)
+    assert pinned.interval.lower < truncation < pinned.interval.upper
+
+
+@pytest.mark.parametrize("digits", [0, -1, True, 1.0])
+def test_pin_digits_rejects_bad_digits(digits: object) -> None:
+    with pytest.raises(ValueError):
+        pin_digits(digits)  # type: ignore[arg-type]
+
+
+def test_pin_digits_requires_precision_above_target() -> None:
+    with pytest.raises(ValueError):
+        pin_digits(5, precision=5)
+
+
+def test_pin_digits_reports_exhaustion() -> None:
+    with pytest.raises(ValueError, match="could not pin"):
+        pin_digits(20, precision=30, max_doublings=2)
+
+
+def test_pinned_pi_rejects_invalid_scaled_values() -> None:
+    interval = archimedes_interval(8)
+    with pytest.raises(ValueError, match="digits"):
+        PinnedPi(True, interval, 3)
+    with pytest.raises(ValueError, match="digits"):
+        PinnedPi(0, interval, 3)
+    with pytest.raises(ValueError, match="scaled"):
+        PinnedPi(1, interval, -1)
+    with pytest.raises(ValueError, match="scaled"):
+        PinnedPi(1, interval, 40)
+
+
+def test_pinned_pi_rejects_interval_that_does_not_pin() -> None:
+    loose = PiInterval(6, Fraction(3), Fraction(4))
+    with pytest.raises(ValueError, match="lower"):
+        PinnedPi(1, loose, 31)
+    narrow = PiInterval(6, Fraction(31, 10), Fraction(32, 10) + Fraction(1, 100))
+    with pytest.raises(ValueError, match="upper"):
+        PinnedPi(1, narrow, 31)

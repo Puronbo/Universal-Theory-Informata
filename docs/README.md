@@ -14,6 +14,7 @@
 | `../PUNCTURE_RESOLUTION.md` | The cap/puncture ledger on a finite lattice: Euler characteristic, hole depth, and the resolution limit |
 | `../STEP_EXPANSION.md` | One-step division by \(n/n^n\), the hyperfactorial product, a rigorous additive enclosure, the OEIS decomposition, and the exact/reformulation boundary |
 | `../PI_INTERSECTION.md` | Archimedes' nested rational intervals, rigorous square-root bounds, and \(\pi\) as the intersection \(\{\pi\}\) |
+| `../DEATH_RECYCLING.md` | Finite information bookkeeping: permutation invariance, erasure into the environment, Landauer's bound, and the data-processing split |
 | `../FOLD_CORPUS.md` | The exact core of the Fold corpus, the independent numerical audit, and the exact/reformulation/rhyme boundary |
 | `the_book_of_puno.md` | Long-form conceptual text |
 | `api/` | Generated API reference (not committed) |

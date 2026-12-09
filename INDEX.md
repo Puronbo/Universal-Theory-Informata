@@ -33,10 +33,11 @@
 - `PUNCTURE_RESOLUTION.md` — the cap/puncture ledger on a finite lattice: Euler characteristic, hole depth, and the resolution limit
 - `STEP_EXPANSION.md` — one-step division by \(n/n^n\), the hyperfactorial product, a rigorous additive enclosure, and the exact/reformulation boundary
 - `PI_INTERSECTION.md` — Archimedes' nested rational intervals, their rigorous square-root bounds, and \(\pi\) as the intersection \(\{\pi\}\)
+- `DEATH_RECYCLING.md` — finite information bookkeeping: permutation invariance, erasure into the environment, Landauer's bound, and the data-processing split
 
 ## Code
-- `model/` — 46 Python modules (engine)
-- `tests/` — 50 test files (1012 tests)
+- `model/` — 47 Python modules (engine)
+- `tests/` — 51 test files (1072 tests)
 - `lean/` — Lean 4 math core (16 modules, mathlib)
 - `cli.py` — CLI entry point
 - `simulate.py` — end-to-end demo
@@ -47,7 +48,7 @@
 - `docs/` — API reference (pydoc)
 
 ## Verification
-- `python -m pytest tests/ -q` → 1012/1012 pass
+- `python -m pytest tests/ -q` → 1072/1072 pass
 - `cd lean && lake build` → clean (18,114 jobs)
 - `python validate_claims.py` → clean
 - `python run_all.py` → PASS

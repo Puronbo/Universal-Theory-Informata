@@ -19,7 +19,7 @@ from fractions import Fraction
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from model.pi_intersection import archimedes_intersection, archimedes_interval
+from model.pi_intersection import archimedes_intersection, archimedes_interval, pin_digits
 
 
 def decimal(value: Fraction, places: int = 18) -> str:
@@ -54,6 +54,15 @@ def main() -> None:
     print()
     print(f"pi reference (float): {math.pi:.15f}")
     print("The infinite intersection is {pi}; every finite row is rational.")
+    print()
+
+    print("== pinned decimal prefixes ==")
+    for digits in (10, 30, 50):
+        pinned = pin_digits(digits)
+        print(
+            f"{digits:>2} digits: {pinned.prefix}  "
+            f"sides={pinned.interval.sides}  width~{float(pinned.interval.width):.1e}"
+        )
 
 
 if __name__ == "__main__":

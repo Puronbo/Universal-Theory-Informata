@@ -81,7 +81,43 @@ member. Therefore
 This is the exact sense in which \(\pi\) has been changed into an intersection.
 It is not a rational value and not a finite decimal.
 
-## 4. Values
+## 4. Pinning decimal digits
+
+A finite interval can certify a finite decimal prefix. For a requested number
+\(k\) of fractional digits, compute
+
+\[
+m=\left\lfloor \ell_d\,10^k\right\rfloor,\qquad
+M=\left\lfloor u_d\,10^k\right\rfloor.
+\]
+
+If \(m=M\), then every number in \([\ell_d,u_d]\), including \(\pi\), lies in
+
+\[
+\left[\frac{m}{10^k},\ \frac{m+1}{10^k}\right),
+\]
+
+so the first \(k\) fractional digits of \(\pi\) are exactly those of \(m\).
+This is an exact integer test, not a floating-point comparison.
+
+`pin_digits(k)` doubles the polygon until the test passes. The default square-
+root precision is \(2k+30\) digits. The extra factor of two matters: each
+doubling multiplies the polygon count, and the accumulated square-root
+rounding scales with that count. With only \(k\) digits of precision the
+interval would plateau above \(10^{-k}\) and never pin.
+
+For \(k=50\):
+
+\[
+\pi=3.14159265358979323846264338327950288419716939937510\ldots
+\]
+
+The certifying interval has width below \(10^{-50}\), and the returned
+`PinnedPi` records both the interval and the pinned integer \(m\). If the
+doubling budget is exhausted, `pin_digits` raises `ValueError` rather than
+returning an uncertified prefix.
+
+## 5. Values
 
 The table shows the rational endpoints to 18 decimal places. The exact objects
 are `Fraction` values; the decimals are display only.
@@ -100,15 +136,16 @@ are `Fraction` values; the decimals are display only.
 The width shrinks by approximately a factor of four per doubling, as expected
 from the \(n^{-2}\) polygon error.
 
-## 5. What is claimed
+## 6. What is claimed
 
 - Each finite interval is a rigorous rational enclosure of \(\pi\).
 - The intervals are nested by construction.
 - The infinite intersection is exactly \(\{\pi\}\).
+- When the endpoint floors agree, the shared decimal prefix is certified.
 - The implementation uses only integer square roots and exact rational
   arithmetic.
 
-## 6. What is not claimed
+## 7. What is not claimed
 
 - That \(\pi\) is rational, finite, or equal to any listed endpoint.
 - That this is a new proof of the irrationality or transcendence of \(\pi\).
@@ -118,7 +155,7 @@ from the \(n^{-2}\) polygon error.
   the intersection of the nested interval family.
 - That the construction has a physical or cosmological meaning.
 
-## 7. References
+## 8. References
 
 - Archimedes, *Measurement of a Circle*. (The polygon bounds.)
 - Euclid, *Elements*, Book XII. (The circle is bounded by polygons.)
