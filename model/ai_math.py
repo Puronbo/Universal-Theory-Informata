@@ -530,6 +530,19 @@ def _table(table: Sequence[bool], n: int) -> tuple[bool, ...]:
     return values
 
 
+def _query(query: Sequence[bool], n: int) -> tuple[bool, ...]:
+    """Return ``query`` after checking it is an input on ``n`` features."""
+    try:
+        inputs = tuple(query)
+    except TypeError:
+        raise ValueError("each query must be a sequence") from None
+    if len(inputs) != n:
+        raise ValueError(f"each query must have {n} inputs")
+    if any(not isinstance(value, bool) for value in inputs):
+        raise ValueError("query entries must be booleans")
+    return inputs
+
+
 def majority_prediction(
     hypotheses: Sequence[Sequence[bool]],
     inputs: Sequence[bool],
@@ -610,14 +623,7 @@ def halving_run(
     predictions: list[bool] = []
     mistakes = 0
     for query in queries:
-        try:
-            inputs = tuple(query)
-        except TypeError:
-            raise ValueError("each query must be a sequence") from None
-        if len(inputs) != n:
-            raise ValueError(f"each query must have {n} inputs")
-        if any(not isinstance(value, bool) for value in inputs):
-            raise ValueError("query entries must be booleans")
+        inputs = _query(query, n)
         majority = majority_prediction(space, inputs)
         guess = False if majority is None else majority
         predictions.append(guess)
@@ -626,6 +632,71 @@ def halving_run(
             mistakes += 1
             space = tuple(table for table in space if predict(table, inputs) == actual)
     return HalvingRun(tuple(predictions), mistakes, space)
+
+
+@dataclass(frozen=True)
+class AdversaryRun:
+    """The trace of an adversary against the halving learner.
+
+    Attributes:
+        predictions: The learner's majority label at each query.
+        mistakes: How many revealed labels differed from the prediction.
+        version_space: The hypotheses consistent with every revealed label.
+        target: The full table built from the adversary's answers, with
+            unrevealed inputs set to ``False``.
+    """
+
+    predictions: tuple[bool, ...]
+    mistakes: int
+    version_space: tuple[tuple[bool, ...], ...]
+    target: tuple[bool, ...]
+
+    @property
+    def identified(self) -> bool:
+        """Return whether exactly one hypothesis survives."""
+        return len(self.version_space) == 1
+
+
+def adversary_run(
+    n: int,
+    queries: Sequence[Sequence[bool]],
+) -> AdversaryRun:
+    """Run a consistent adversary against the halving learner.
+
+    On a fresh input the adversary reveals the opposite of the learner's
+    majority guess; a partial labeling always extends to a full truth table, so
+    the answer is consistent. On a repeated input it reveals the earlier answer.
+    With all ``2**n`` inputs queried the adversary forces ``2**n`` mistakes and
+    leaves a single surviving table.
+
+    Raises:
+        ValueError: If ``n`` or a query is invalid.
+    """
+    n = _features(n)
+    space = version_space(n, ())
+    answers: dict[tuple[bool, ...], bool] = {}
+    predictions: list[bool] = []
+    mistakes = 0
+    for query in queries:
+        inputs = _query(query, n)
+        majority = majority_prediction(space, inputs)
+        guess = False if majority is None else majority
+        predictions.append(guess)
+        if inputs in answers:
+            label = answers[inputs]
+        else:
+            label = not guess
+            answers[inputs] = label
+        if guess != label:
+            mistakes += 1
+        space = tuple(table for table in space if predict(table, inputs) == label)
+
+    size = 1 << n
+    target: list[bool] = []
+    for row in range(size):
+        inputs = tuple(bool((row >> position) & 1) for position in range(n))
+        target.append(answers.get(inputs, False))
+    return AdversaryRun(tuple(predictions), mistakes, space, tuple(target))
 
 
 # Finite proof search --------------------------------------------------------
@@ -782,10 +853,12 @@ def derive(
 
 
 __all__ = [
+    "AdversaryRun",
     "Derivation",
     "FiniteAgent",
     "HalvingRun",
     "Instruction",
+    "adversary_run",
     "agent_count",
     "agreement_probability",
     "check_derivation",

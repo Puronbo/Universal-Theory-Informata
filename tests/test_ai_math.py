@@ -8,10 +8,12 @@ import pytest
 
 from model.ai_math import (
     MAX_FEATURES,
+    AdversaryRun,
     Derivation,
     FiniteAgent,
     HalvingRun,
     Instruction,
+    adversary_run,
     agent_count,
     agreement_probability,
     check_derivation,
@@ -575,6 +577,43 @@ def test_halving_run_is_frozen() -> None:
     run = halving_run(1, (False, True), ())
     with pytest.raises(AttributeError):
         run.mistakes = 1  # type: ignore[misc]
+
+
+def test_adversary_forces_the_full_bound() -> None:
+    for n in (1, 2, 3):
+        inputs = [
+            tuple(bool((row >> position) & 1) for position in range(n)) for row in range(1 << n)
+        ]
+        run = adversary_run(n, inputs)
+        assert isinstance(run, AdversaryRun)
+        assert run.mistakes == halving_mistake_bound(n)
+        assert run.identified
+        assert run.version_space == (run.target,)
+
+
+def test_adversary_answers_are_consistent() -> None:
+    inputs = ((False,), (True,))
+    run = adversary_run(1, inputs)
+    assert run.target == (True, True)
+    assert all(predict(run.target, query) for query in inputs)
+
+
+def test_adversary_does_not_recount_repeated_queries() -> None:
+    run = adversary_run(1, ((False,), (False,)))
+    assert run.mistakes == 1
+    assert not run.identified
+    assert len(run.version_space) == 2
+
+
+def test_adversary_rejects_invalid_inputs() -> None:
+    with pytest.raises(ValueError):
+        adversary_run(0, ())
+    with pytest.raises(ValueError, match="sequence"):
+        adversary_run(1, (5,))  # type: ignore[arg-type]
+    with pytest.raises(ValueError, match="inputs"):
+        adversary_run(1, ((True, False),))
+    with pytest.raises(ValueError, match="booleans"):
+        adversary_run(1, ((0,),))  # type: ignore[arg-type]
 
 
 def test_formula_constructors() -> None:

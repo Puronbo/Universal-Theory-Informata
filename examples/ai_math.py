@@ -7,8 +7,9 @@ Run from the repository root:
 The first block treats an agent as a finite function and counts the policies.
 The second block runs a finite stack program. The third block learns a Boolean
 function by finite search, and the fourth reports the sample complexity of the
-finite-class bound. The fifth shows the halving mistake bound, and the sixth
-searches for a propositional derivation and checks it line by line.
+finite-class bound. The fifth shows the halving mistake bound, the sixth shows
+an adversary reaching it, and the last searches for a propositional derivation
+and checks it line by line.
 """
 
 from __future__ import annotations
@@ -21,6 +22,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from model.ai_math import (
     FiniteAgent,
     Instruction,
+    adversary_run,
     agent_count,
     check_derivation,
     derive,
@@ -128,6 +130,14 @@ def main() -> None:
     print(f"mistakes      {run.mistakes}")
     print(f"surviving     {len(run.version_space)}")
     print(f"contains      {target in run.version_space}")
+    print()
+
+    print("== an adversary reaches the bound ==")
+    duel = adversary_run(features, queries)
+    print(f"bound         {halving_mistake_bound(features)}")
+    print(f"mistakes      {duel.mistakes}")
+    print(f"target        {duel.target}")
+    print(f"identified    {duel.identified}")
     print()
 
     print("== a proof is a checked finite list ==")

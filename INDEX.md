@@ -37,7 +37,7 @@
 
 ## Code
 - `model/` — 48 Python modules (engine)
-- `tests/` — 52 test files (1242 tests)
+- `tests/` — 52 test files (1246 tests)
 - `lean/` — Lean 4 math core (18 modules, mathlib)
 - `cli.py` — CLI entry point
 - `simulate.py` — end-to-end demo
@@ -48,7 +48,7 @@
 - `docs/` — API reference (pydoc)
 
 ## Verification
-- `python -m pytest tests/ -q` → 1242/1242 pass
+- `python -m pytest tests/ -q` → 1246/1246 pass
 - `cd lean && lake build` → clean (18,118 jobs)
 - `python validate_claims.py` → clean
 - `python run_all.py` → PASS

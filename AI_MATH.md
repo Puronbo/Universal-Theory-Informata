@@ -154,6 +154,21 @@ The target itself is never eliminated, because it agrees with every label the
 learner is shown. Note the guarantee is about mistakes, not identification: if
 the learner is never wrong, the space does not shrink at all.
 
+### 3.4 The bound is tight
+
+A matching lower bound needs an adversary. `adversary_run(n, queries)` keeps
+the same version space and predicts by majority, but on a fresh input it
+reveals the opposite label. The answer is always consistent, because any
+partial labeling of the inputs extends to a full truth table. The learner is
+therefore wrong every time the input is new, and right on a repeated input.
+
+If the queries cover all \(2^n\) inputs, the adversary forces exactly \(2^n\)
+mistakes. The surviving space is the single table built from those answers, and
+that table is returned as `target`. So \(2^n\) is not slack for the full
+truth-table class: when the adversary chooses the instances, it is reached.
+This is a statement about the chosen query sequence, not a claim that every
+learner fails on every sequence.
+
 ## 4. Mathematics is a finite search whose output is checkable
 
 Fix a propositional language with variables and implication. A formula is a
@@ -197,6 +212,7 @@ The three sections share one shape:
 | Program | string \(\{1,\dots,n\}\to\{1,\dots,k\}\) | stack-machine execution |
 | Learner | truth table | search for consistency |
 | Halving learner | version space | majority vote and elimination |
+| Adversary | partial labeling | reveal the opposite label |
 | Proof | derivation list | modus-ponens closure |
 
 In each row the object is finite and the operation is a finite procedure. That
@@ -222,6 +238,8 @@ with different status labels.
   union-bound statements, with their assumptions stated.
 - Halving makes at most \(2^n\) mistakes on \(n\) features, because each mistake
   at least halves the truth-table class.
+- The bound is tight: a consistent adversary presenting all \(2^n\) inputs
+  forces \(2^n\) mistakes.
 - A propositional derivation is a finite list checked by a finite procedure.
 - Finding a derivation by modus-ponens closure is a finite search.
 - These are standard finite statements, implemented exactly.

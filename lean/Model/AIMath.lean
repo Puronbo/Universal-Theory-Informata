@@ -49,6 +49,12 @@ theorem card_hypotheses (n : ℕ) :
   rw [Fintype.card_fun]
   simp
 
+/-- Two hypotheses that agree on every input are equal. Once all `2^n`
+values are fixed, the truth table is determined. -/
+theorem hypothesis_ext {n : ℕ} {h₁ h₂ : Hypothesis n}
+    (h : ∀ x, h₁ x = h₂ x) : h₁ = h₂ :=
+  funext h
+
 /-- Propositional formulas over a string alphabet. -/
 inductive Formula where
   | var : String → Formula

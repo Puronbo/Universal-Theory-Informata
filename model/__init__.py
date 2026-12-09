@@ -55,10 +55,12 @@ Constants:
 """
 
 from model.ai_math import (
+    AdversaryRun,
     Derivation,
     FiniteAgent,
     HalvingRun,
     Instruction,
+    adversary_run,
     agent_count,
     agreement_probability,
     check_derivation,
@@ -520,10 +522,12 @@ __all__ = [
     "PLANCK_TIME",
     "DESI_REFERENCE",
     # AI and math
+    "AdversaryRun",
     "Derivation",
     "FiniteAgent",
     "HalvingRun",
     "Instruction",
+    "adversary_run",
     "agent_count",
     "agreement_probability",
     "check_derivation",
