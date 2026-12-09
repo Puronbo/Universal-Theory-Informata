@@ -10,6 +10,7 @@ from model.ai_math import (
     MAX_FEATURES,
     Derivation,
     FiniteAgent,
+    HalvingRun,
     Instruction,
     agent_count,
     agreement_probability,
@@ -17,9 +18,12 @@ from model.ai_math import (
     consistent_with,
     derive,
     generalization_bound,
+    halving_mistake_bound,
+    halving_run,
     hypothesis_count,
     is_formula,
     learn_hypothesis,
+    majority_prediction,
     modus_ponens,
     predict,
     predictions_at,
@@ -475,6 +479,102 @@ def test_sample_complexity_rounds_up() -> None:
 def test_sample_complexity_rejects_invalid_inputs(call: object) -> None:
     with pytest.raises(ValueError):
         call()  # type: ignore[operator]
+
+
+def test_majority_prediction() -> None:
+    tables = version_space(1, ())
+    assert majority_prediction(tables, (False,)) is None
+    assert majority_prediction((), (False,)) is None
+    assert majority_prediction((truth_table(0b0100, 2),), (False, False)) is False
+    assert majority_prediction((truth_table(0b1111, 2),), (False, False)) is True
+
+
+def test_majority_prediction_rejects_bad_inputs() -> None:
+    with pytest.raises(ValueError, match="empty"):
+        majority_prediction((), ())
+    with pytest.raises(ValueError, match="length"):
+        majority_prediction(((False,),), (True, False))
+
+
+def test_halving_mistake_bound_is_two_to_the_n() -> None:
+    assert halving_mistake_bound(1) == 2
+    assert halving_mistake_bound(2) == 4
+    assert halving_mistake_bound(3) == 8
+    assert halving_mistake_bound(MAX_FEATURES) == 1 << MAX_FEATURES
+
+
+@pytest.mark.parametrize("n", [0, MAX_FEATURES + 1, True, 1.0])
+def test_halving_mistake_bound_rejects_invalid_features(n: object) -> None:
+    with pytest.raises(ValueError):
+        halving_mistake_bound(n)  # type: ignore[arg-type]
+
+
+def test_halving_identifies_every_two_feature_target() -> None:
+    inputs = [
+        (False, False),
+        (True, False),
+        (False, True),
+        (True, True),
+    ]
+    bound = halving_mistake_bound(2)
+    for index in range(hypothesis_count(2)):
+        target = truth_table(index, 2)
+        run = halving_run(2, target, inputs)
+        assert run.mistakes <= bound
+        assert target in run.version_space
+        assert len(run.version_space) * (1 << run.mistakes) <= hypothesis_count(2)
+
+
+def test_halving_identifies_every_three_feature_target() -> None:
+    inputs = [tuple(bool((row >> position) & 1) for position in range(3)) for row in range(8)]
+    bound = halving_mistake_bound(3)
+    for index in range(hypothesis_count(3)):
+        target = truth_table(index, 3)
+        run = halving_run(3, target, inputs)
+        assert run.mistakes <= bound
+        assert target in run.version_space
+        assert len(run.version_space) * (1 << run.mistakes) <= hypothesis_count(3)
+
+
+def test_halving_can_reduce_to_one_hypothesis() -> None:
+    target = (True, True)
+    run = halving_run(1, target, ((False,), (True,)))
+    assert isinstance(run, HalvingRun)
+    assert run.mistakes == 2
+    assert run.identified
+    assert run.version_space == (target,)
+
+
+def test_halving_is_not_identified_before_enough_queries() -> None:
+    target = truth_table(0b0110, 2)
+    run = halving_run(2, target, ())
+    assert run.predictions == ()
+    assert run.mistakes == 0
+    assert not run.identified
+    assert len(run.version_space) == hypothesis_count(2)
+
+
+def test_halving_rejects_invalid_inputs() -> None:
+    with pytest.raises(ValueError, match="sequence"):
+        halving_run(1, 5, ())  # type: ignore[arg-type]
+    with pytest.raises(ValueError, match="entries"):
+        halving_run(1, (True,), ())
+    with pytest.raises(ValueError, match="booleans"):
+        halving_run(1, (True, 0), ())  # type: ignore[arg-type]
+    with pytest.raises(ValueError, match="sequence"):
+        halving_run(1, (True, False), (5,))  # type: ignore[arg-type]
+    with pytest.raises(ValueError, match="inputs"):
+        halving_run(1, (True, False), ((True, False),))
+    with pytest.raises(ValueError, match="booleans"):
+        halving_run(1, (True, False), ((0,),))  # type: ignore[arg-type]
+    with pytest.raises(ValueError):
+        halving_run(0, (True,), ())
+
+
+def test_halving_run_is_frozen() -> None:
+    run = halving_run(1, (False, True), ())
+    with pytest.raises(AttributeError):
+        run.mistakes = 1  # type: ignore[misc]
 
 
 def test_formula_constructors() -> None:

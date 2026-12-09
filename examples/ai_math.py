@@ -7,8 +7,8 @@ Run from the repository root:
 The first block treats an agent as a finite function and counts the policies.
 The second block runs a finite stack program. The third block learns a Boolean
 function by finite search, and the fourth reports the sample complexity of the
-finite-class bound. The fifth block searches for a propositional derivation and
-checks it line by line.
+finite-class bound. The fifth shows the halving mistake bound, and the sixth
+searches for a propositional derivation and checks it line by line.
 """
 
 from __future__ import annotations
@@ -24,6 +24,8 @@ from model.ai_math import (
     agent_count,
     check_derivation,
     derive,
+    halving_mistake_bound,
+    halving_run,
     hypothesis_count,
     learn_hypothesis,
     predict,
@@ -33,6 +35,7 @@ from model.ai_math import (
     prop_variable,
     run_program,
     sample_complexity,
+    truth_table,
     unanimous_prediction,
     version_space,
 )
@@ -109,6 +112,22 @@ def main() -> None:
     print(f"error budget  {epsilon}")
     print(f"confidence    {1.0 - delta:.2f}")
     print(f"samples       {samples_needed}")
+    print()
+
+    print("== halving bounds its mistakes ==")
+    target = truth_table(0b0110, features)
+    queries = (
+        (False, False),
+        (True, False),
+        (False, True),
+        (True, True),
+    )
+    run = halving_run(features, target, queries)
+    print(f"target        {target}")
+    print(f"bound         {halving_mistake_bound(features)}")
+    print(f"mistakes      {run.mistakes}")
+    print(f"surviving     {len(run.version_space)}")
+    print(f"contains      {target in run.version_space}")
     print()
 
     print("== a proof is a checked finite list ==")

@@ -136,6 +136,24 @@ those are the standard conditions, stated here as assumptions rather than
 proved. It bounds generalization within the finite class — it does not make the
 class the truth.
 
+### 3.3 Halving makes at most \(2^n\) mistakes
+
+The same counting gives an exact mistake bound. The halving learner keeps the
+version space \(V\) and predicts the label held by a majority of \(V\),
+breaking a tie as `False`. If the prediction is wrong, every hypothesis in
+\(V\) that agreed with it is eliminated. That eliminated set has at least
+\(|V|/2\) members, so the survivor set has at most \(|V|/2\). Each mistake
+therefore at least halves the space.
+
+The class has \(H=2^{2^n}\) members, so at most \(\log_2 H=2^n\) mistakes can
+occur. `halving_mistake_bound(n)` returns \(2^n\), and
+`halving_run(n, target, queries)` records a deterministic run:
+`majority_prediction` gives the vote, a mistake filters the space, and the
+result exposes `predictions`, `mistakes`, and the surviving `version_space`.
+The target itself is never eliminated, because it agrees with every label the
+learner is shown. Note the guarantee is about mistakes, not identification: if
+the learner is never wrong, the space does not shrink at all.
+
 ## 4. Mathematics is a finite search whose output is checkable
 
 Fix a propositional language with variables and implication. A formula is a
@@ -178,6 +196,7 @@ The three sections share one shape:
 | Agent | policy \(S\to A\) | composition |
 | Program | string \(\{1,\dots,n\}\to\{1,\dots,k\}\) | stack-machine execution |
 | Learner | truth table | search for consistency |
+| Halving learner | version space | majority vote and elimination |
 | Proof | derivation list | modus-ponens closure |
 
 In each row the object is finite and the operation is a finite procedure. That
@@ -201,6 +220,8 @@ with different status labels.
   on an unseen input is explicit.
 - The finite-class error bound and its sample complexity are the standard
   union-bound statements, with their assumptions stated.
+- Halving makes at most \(2^n\) mistakes on \(n\) features, because each mistake
+  at least halves the truth-table class.
 - A propositional derivation is a finite list checked by a finite procedure.
 - Finding a derivation by modus-ponens closure is a finite search.
 - These are standard finite statements, implemented exactly.

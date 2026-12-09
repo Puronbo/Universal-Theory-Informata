@@ -513,6 +513,121 @@ def sample_complexity(hypothesis_count: int, epsilon: float, delta: float) -> in
     return math.ceil((math.log(count) + math.log(1.0 / delta)) / epsilon)
 
 
+# Halving --------------------------------------------------------------------
+
+
+def _table(table: Sequence[bool], n: int) -> tuple[bool, ...]:
+    """Return ``table`` after checking it is a truth table on ``n`` features."""
+    n = _features(n)
+    try:
+        values = tuple(table)
+    except TypeError:
+        raise ValueError("table must be a sequence") from None
+    if len(values) != 1 << n:
+        raise ValueError(f"table must have {1 << n} entries")
+    if any(not isinstance(value, bool) for value in values):
+        raise ValueError("table entries must be booleans")
+    return values
+
+
+def majority_prediction(
+    hypotheses: Sequence[Sequence[bool]],
+    inputs: Sequence[bool],
+) -> bool | None:
+    """Return the majority label of ``hypotheses`` on ``inputs``.
+
+    An empty space or an exact tie returns ``None``; the tie is left to the
+    caller rather than broken silently.
+
+    Raises:
+        ValueError: If the inputs are empty or a table does not match them.
+    """
+    if not inputs:
+        raise ValueError("inputs must not be empty")
+    if not hypotheses:
+        return None
+    true_count = sum(1 for table in hypotheses if predict(table, inputs))
+    false_count = len(hypotheses) - true_count
+    if true_count > false_count:
+        return True
+    if false_count > true_count:
+        return False
+    return None
+
+
+def halving_mistake_bound(n: int) -> int:
+    """Return the halving mistake bound ``2**n`` for ``n`` features.
+
+    The truth-table class has ``2 ** (2 ** n)`` members, so halving can be
+    wrong at most ``log2`` of that many times, which is ``2**n``.
+
+    Raises:
+        ValueError: If ``n`` is outside ``1..MAX_FEATURES``.
+    """
+    n = _features(n)
+    return 1 << n
+
+
+@dataclass(frozen=True)
+class HalvingRun:
+    """The trace of one deterministic halving run.
+
+    Attributes:
+        predictions: The label predicted at each query.
+        mistakes: How many predictions were wrong.
+        version_space: The hypotheses consistent with every revealed label.
+    """
+
+    predictions: tuple[bool, ...]
+    mistakes: int
+    version_space: tuple[tuple[bool, ...], ...]
+
+    @property
+    def identified(self) -> bool:
+        """Return whether exactly one hypothesis survives."""
+        return len(self.version_space) == 1
+
+
+def halving_run(
+    n: int,
+    target: tuple[bool, ...],
+    queries: Sequence[Sequence[bool]],
+) -> HalvingRun:
+    """Run the halving algorithm against a fixed ``target`` table.
+
+    At each query the learner predicts the majority label of the current
+    version space, breaking a tie as ``False``. A wrong guess eliminates every
+    hypothesis that agreed with it, which removes at least half of the space.
+    Because the class has ``2 ** (2 ** n)`` members, at most ``2**n`` mistakes
+    occur. The target is never eliminated: it agrees with every revealed label.
+
+    Raises:
+        ValueError: If ``n``, the target table, or a query is invalid.
+    """
+    n = _features(n)
+    target = _table(target, n)
+    space = version_space(n, ())
+    predictions: list[bool] = []
+    mistakes = 0
+    for query in queries:
+        try:
+            inputs = tuple(query)
+        except TypeError:
+            raise ValueError("each query must be a sequence") from None
+        if len(inputs) != n:
+            raise ValueError(f"each query must have {n} inputs")
+        if any(not isinstance(value, bool) for value in inputs):
+            raise ValueError("query entries must be booleans")
+        majority = majority_prediction(space, inputs)
+        guess = False if majority is None else majority
+        predictions.append(guess)
+        actual = predict(target, inputs)
+        if guess != actual:
+            mistakes += 1
+            space = tuple(table for table in space if predict(table, inputs) == actual)
+    return HalvingRun(tuple(predictions), mistakes, space)
+
+
 # Finite proof search --------------------------------------------------------
 
 
@@ -669,6 +784,7 @@ def derive(
 __all__ = [
     "Derivation",
     "FiniteAgent",
+    "HalvingRun",
     "Instruction",
     "agent_count",
     "agreement_probability",
@@ -676,9 +792,12 @@ __all__ = [
     "consistent_with",
     "derive",
     "generalization_bound",
+    "halving_mistake_bound",
+    "halving_run",
     "hypothesis_count",
     "is_formula",
     "learn_hypothesis",
+    "majority_prediction",
     "modus_ponens",
     "predict",
     "predictions_at",

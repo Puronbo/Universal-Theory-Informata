@@ -80,4 +80,13 @@ theorem mp_sound {v : String → Bool} {a b c : Formula}
 
 end Formula
 
+/-- A wrong majority guess eliminates at least half of the version space:
+if the eliminated set has at least half the members, the survivors are at most
+half. -/
+theorem halving_card {α : Type*} [DecidableEq α] (V bad : Finset α)
+    (hsub : bad ⊆ V) (h : V.card ≤ 2 * bad.card) :
+    2 * (V \ bad).card ≤ V.card := by
+  have hcard := Finset.card_sdiff_of_subset hsub
+  omega
+
 end Model
