@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import itertools
 import math
 
 import pytest
@@ -19,6 +20,7 @@ from model.ai_math import (
     check_derivation,
     consistent_with,
     derive,
+    filter_space,
     generalization_bound,
     halving_mistake_bound,
     halving_run,
@@ -33,6 +35,7 @@ from model.ai_math import (
     program_count,
     prop_implication,
     prop_variable,
+    reachable_state_count,
     remaining_hypotheses,
     run_program,
     sample_complexity,
@@ -664,6 +667,61 @@ def test_remaining_hypotheses_matches_the_version_space(n: int) -> None:
 def test_remaining_hypotheses_rejects_invalid_inputs(call: object) -> None:
     with pytest.raises(ValueError):
         call()  # type: ignore[operator]
+
+
+def test_filter_space_narrows_by_one_label() -> None:
+    space = version_space(2, ())
+    narrowed = filter_space(space, (False, False), True)
+    assert len(narrowed) == remaining_hypotheses(2, 1)
+    assert all(predict(table, (False, False)) for table in narrowed)
+    assert filter_space((), (False, False), True) == ()
+
+
+def test_filter_space_matches_sequential_narrowing() -> None:
+    space = version_space(2, ())
+    inputs = [(False, False), (True, False)]
+    for inputs_at, label in zip(inputs, (True, False), strict=False):
+        space = filter_space(space, inputs_at, label)
+    expected = version_space(2, ((inputs[0], True), (inputs[1], False)))
+    assert space == expected
+
+
+def test_filter_space_rejects_invalid_inputs() -> None:
+    with pytest.raises(ValueError, match="empty"):
+        filter_space((), (), True)
+    with pytest.raises(ValueError, match="sequence"):
+        filter_space((), 5, True)  # type: ignore[arg-type]
+    with pytest.raises(ValueError, match="booleans"):
+        filter_space((), (0,), True)  # type: ignore[arg-type]
+    with pytest.raises(ValueError, match="label"):
+        filter_space((), (True,), 1)  # type: ignore[arg-type]
+
+
+def test_reachable_state_count() -> None:
+    assert reachable_state_count(1) == 9
+    assert reachable_state_count(2) == 81
+    assert reachable_state_count(3) == 3**8
+    assert reachable_state_count(2) == 3 ** identification_samples(2)
+
+
+@pytest.mark.parametrize("n", [0, MAX_FEATURES + 1, True, 1.0])
+def test_reachable_state_count_rejects_invalid_features(n: object) -> None:
+    with pytest.raises(ValueError):
+        reachable_state_count(n)  # type: ignore[arg-type]
+
+
+@pytest.mark.parametrize("n", [1, 2])
+def test_reachable_state_count_matches_enumeration(n: int) -> None:
+    inputs = [tuple(bool((row >> position) & 1) for position in range(n)) for row in range(1 << n)]
+    spaces = set()
+    for labeling in itertools.product((None, False, True), repeat=len(inputs)):
+        samples = tuple(
+            (inputs[position], label)
+            for position, label in enumerate(labeling)
+            if label is not None
+        )
+        spaces.add(version_space(n, samples))
+    assert len(spaces) == reachable_state_count(n)
 
 
 def test_formula_constructors() -> None:

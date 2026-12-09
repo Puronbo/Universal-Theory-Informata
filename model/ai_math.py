@@ -574,6 +574,21 @@ def remaining_hypotheses(n: int, revealed: int) -> int:
     return int(2 ** (total - revealed))
 
 
+def reachable_state_count(n: int) -> int:
+    """Return the number of reachable version spaces: ``3 ** (2**n)``.
+
+    Each input is either unrevealed, revealed as ``False``, or revealed as
+    ``True``. A partial labeling determines a unique consistent version space,
+    and every partial labeling extends to a full table, so there are
+    ``3 ** (2**n)`` reachable spaces.
+
+    Raises:
+        ValueError: If ``n`` is outside ``1..MAX_FEATURES``.
+    """
+    n = _features(n)
+    return int(3 ** (1 << n))
+
+
 def majority_prediction(
     hypotheses: Sequence[Sequence[bool]],
     inputs: Sequence[bool],
@@ -597,6 +612,33 @@ def majority_prediction(
     if false_count > true_count:
         return False
     return None
+
+
+def filter_space(
+    space: Sequence[Sequence[bool]],
+    inputs: Sequence[bool],
+    label: bool,
+) -> tuple[tuple[bool, ...], ...]:
+    """Return the hypotheses in ``space`` that predict ``label`` on ``inputs``.
+
+    This is the learner's state update: it narrows a version space by one
+    revealed label.
+
+    Raises:
+        ValueError: If ``inputs`` is empty or non-Boolean, or ``label`` is not
+            a boolean.
+    """
+    if not inputs:
+        raise ValueError("inputs must not be empty")
+    try:
+        inputs = tuple(inputs)
+    except TypeError:
+        raise ValueError("inputs must be a sequence") from None
+    if any(not isinstance(value, bool) for value in inputs):
+        raise ValueError("inputs entries must be booleans")
+    if not isinstance(label, bool):
+        raise ValueError("label must be a boolean")
+    return tuple(tuple(table) for table in space if predict(table, inputs) == label)
 
 
 def halving_mistake_bound(n: int) -> int:
@@ -661,7 +703,7 @@ def halving_run(
         actual = predict(target, inputs)
         if guess != actual:
             mistakes += 1
-            space = tuple(table for table in space if predict(table, inputs) == actual)
+            space = filter_space(space, inputs, actual)
     return HalvingRun(tuple(predictions), mistakes, space)
 
 
@@ -720,7 +762,7 @@ def adversary_run(
             answers[inputs] = label
         if guess != label:
             mistakes += 1
-        space = tuple(table for table in space if predict(table, inputs) == label)
+        space = filter_space(space, inputs, label)
 
     size = 1 << n
     target: list[bool] = []
@@ -895,6 +937,7 @@ __all__ = [
     "check_derivation",
     "consistent_with",
     "derive",
+    "filter_space",
     "generalization_bound",
     "halving_mistake_bound",
     "halving_run",
@@ -909,6 +952,7 @@ __all__ = [
     "program_count",
     "prop_implication",
     "prop_variable",
+    "reachable_state_count",
     "remaining_hypotheses",
     "run_program",
     "sample_complexity",

@@ -49,6 +49,16 @@ theorem card_inputs (n : ℕ) : Fintype.card (Fin n → Bool) = 2 ^ n := by
   rw [Fintype.card_fun]
   simp
 
+/-- A partial labeling of the inputs: `none` is unrevealed. -/
+abbrev PartialLabeling (n : ℕ) := Fin n → Option Bool
+
+/-- The number of partial labelings is `3 ^ n`: each input is unrevealed,
+revealed `false`, or revealed `true`. -/
+theorem card_partial_labelings (n : ℕ) :
+    Fintype.card (PartialLabeling n) = 3 ^ n := by
+  rw [Fintype.card_fun]
+  simp
+
 /-- The number of Boolean hypotheses on `n` features is `2 ^ (2 ^ n)`. -/
 theorem card_hypotheses (n : ℕ) :
     Fintype.card (Hypothesis n) = 2 ^ (2 ^ n) := by

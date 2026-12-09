@@ -189,6 +189,29 @@ predictions during a run; samples measure revealed labels. A cooperative
 teacher can identify the table with \(2^n\) labels, while the halving learner
 may need fewer than \(2^n\) mistakes and still not identify it.
 
+### 3.6 The learner is a finite-state process
+
+A version space is a subset of the truth-table class, and the update that
+reveals one input replaces it by `filter_space(space, x, y)`. The learner's
+entire memory is therefore a subset of a finite set: a deterministic
+finite-state process whose next state depends only on the current space and the
+revealed pair.
+
+Not every subset is reachable. Each of the \(2^n\) inputs is either
+unrevealed, revealed `False`, or revealed `True`. A partial labeling determines
+a unique version space, and distinct partial labelings determine distinct
+spaces, because the space identifies which inputs are fixed and to what value.
+Hence the reachable states are exactly the `3 ** (2**n)` partial Boolean
+labelings, returned by `reachable_state_count(n)`. The tests enumerate all of
+them for one and two features.
+
+For \(n=2\) there are \(2^4=16\) tables but \(3^4=81\) reachable spaces. The
+state set is finite and larger than the class. This is the concrete link
+between §2 and §3: the learner's state is a finite object, and its update is a
+finite operation. The transition also depends on the label supplied by the
+environment, so the learner is a finite-state transducer, not a bare function
+on states.
+
 ## 4. Mathematics is a finite search whose output is checkable
 
 Fix a propositional language with variables and implication. A formula is a
@@ -234,6 +257,7 @@ The three sections share one shape:
 | Halving learner | version space | majority vote and elimination |
 | Adversary | partial labeling | reveal the opposite label |
 | Identification | \(m\) labeled inputs | halve the class \(m\) times |
+| Learner state | partial labeling | filter by one label |
 | Proof | derivation list | modus-ponens closure |
 
 In each row the object is finite and the operation is a finite procedure. That
@@ -263,6 +287,8 @@ with different status labels.
   forces \(2^n\) mistakes.
 - Exactly \(2^n\) distinct labeled samples identify the truth table, and fewer
   leave at least two candidates.
+- The learner has exactly \(3^{2^n}\) reachable version spaces, so it is a
+  finite-state process.
 - A propositional derivation is a finite list checked by a finite procedure.
 - Finding a derivation by modus-ponens closure is a finite search.
 - These are standard finite statements, implemented exactly.

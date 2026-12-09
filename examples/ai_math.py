@@ -9,8 +9,8 @@ The second block runs a finite stack program. The third block learns a Boolean
 function by finite search, and the fourth reports the sample complexity of the
 finite-class bound. The fifth shows the halving mistake bound, the sixth shows
 an adversary reaching it, the seventh counts the samples needed to identify the
-table, and the last searches for a propositional derivation and checks it line
-by line.
+table, the eighth views the learner as a finite-state process, and the last
+searches for a propositional derivation and checks it line by line.
 """
 
 from __future__ import annotations
@@ -27,6 +27,7 @@ from model.ai_math import (
     agent_count,
     check_derivation,
     derive,
+    filter_space,
     halving_mistake_bound,
     halving_run,
     hypothesis_count,
@@ -37,6 +38,7 @@ from model.ai_math import (
     program_count,
     prop_implication,
     prop_variable,
+    reachable_state_count,
     remaining_hypotheses,
     run_program,
     sample_complexity,
@@ -147,6 +149,13 @@ def main() -> None:
     print(f"inputs        {identification_samples(features)}")
     for revealed in range(identification_samples(features) + 1):
         print(f"after {revealed}: {remaining_hypotheses(features, revealed)} left")
+    print()
+
+    print("== the learner is a finite-state process ==")
+    print(f"tables        {hypothesis_count(features)}")
+    print(f"states        {reachable_state_count(features)}")
+    narrowed = filter_space(version_space(features, ()), (False, False), True)
+    print(f"one label     {len(narrowed)} tables")
     print()
 
     print("== a proof is a checked finite list ==")
