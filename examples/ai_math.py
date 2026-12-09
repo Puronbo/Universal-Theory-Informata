@@ -26,10 +26,13 @@ from model.ai_math import (
     hypothesis_count,
     learn_hypothesis,
     predict,
+    predictions_at,
     program_count,
     prop_implication,
     prop_variable,
     run_program,
+    unanimous_prediction,
+    version_space,
 )
 
 
@@ -83,6 +86,16 @@ def main() -> None:
     if table is not None:
         outputs = tuple(predict(table, inputs) for inputs, _ in samples)
         print(f"predictions   {outputs}")
+    print()
+
+    print("== the version space shows the limit ==")
+    partial = (((False, False), True),)
+    space = version_space(features, partial)
+    unseen = (True, True)
+    print(f"one sample    {partial[0]}")
+    print(f"consistent    {len(space)} of {hypothesis_count(features)}")
+    print(f"on {unseen}: {predictions_at(space, unseen)}")
+    print(f"unanimous     {unanimous_prediction(space, unseen)}")
     print()
 
     print("== a proof is a checked finite list ==")

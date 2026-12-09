@@ -352,6 +352,66 @@ def learn_hypothesis(
     return None
 
 
+def version_space(
+    n: int,
+    samples: Sequence[tuple[Sequence[bool], bool]],
+) -> tuple[tuple[bool, ...], ...]:
+    """Return every truth table on ``n`` features consistent with ``samples``.
+
+    The version space is the exact set of hypotheses that survive the data. An
+    empty sample set returns the whole class.
+
+    Raises:
+        ValueError: If ``n`` or a sample is invalid.
+    """
+    n = _features(n)
+    normalized = _samples(samples, n)
+    space: list[tuple[bool, ...]] = []
+    for index in range(hypothesis_count(n)):
+        table = truth_table(index, n)
+        if consistent_with(table, normalized):
+            space.append(table)
+    return tuple(space)
+
+
+def predictions_at(
+    hypotheses: Sequence[Sequence[bool]],
+    inputs: Sequence[bool],
+) -> tuple[bool, ...]:
+    """Return the distinct predictions of ``hypotheses`` on ``inputs``.
+
+    A result with two entries means the surviving hypotheses disagree, so the
+    data do not determine the output.
+
+    Raises:
+        ValueError: If the inputs are empty or a table does not match them.
+    """
+    if not inputs:
+        raise ValueError("inputs must not be empty")
+    if not hypotheses:
+        return ()
+    values = {predict(table, inputs) for table in hypotheses}
+    return tuple(sorted(values))
+
+
+def unanimous_prediction(
+    hypotheses: Sequence[Sequence[bool]],
+    inputs: Sequence[bool],
+) -> bool | None:
+    """Return the shared prediction, or ``None`` if the hypotheses disagree.
+
+    An empty version space also returns ``None``: there is no surviving
+    hypothesis to predict with.
+
+    Raises:
+        ValueError: If the inputs are empty or a table does not match them.
+    """
+    values = predictions_at(hypotheses, inputs)
+    if len(values) == 1:
+        return values[0]
+    return None
+
+
 # Finite proof search --------------------------------------------------------
 
 
@@ -518,9 +578,12 @@ __all__ = [
     "learn_hypothesis",
     "modus_ponens",
     "predict",
+    "predictions_at",
     "program_count",
     "prop_implication",
     "prop_variable",
     "run_program",
     "truth_table",
+    "unanimous_prediction",
+    "version_space",
 ]

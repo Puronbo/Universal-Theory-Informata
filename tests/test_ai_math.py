@@ -18,11 +18,14 @@ from model.ai_math import (
     learn_hypothesis,
     modus_ponens,
     predict,
+    predictions_at,
     program_count,
     prop_implication,
     prop_variable,
     run_program,
     truth_table,
+    unanimous_prediction,
+    version_space,
 )
 
 A = prop_variable("A")
@@ -297,6 +300,69 @@ def test_learn_hypothesis_returns_none_for_contradictory_labels() -> None:
     ],
 )
 def test_learn_hypothesis_rejects_invalid_inputs(call: object) -> None:
+    with pytest.raises(ValueError):
+        call()  # type: ignore[operator]
+
+
+def test_version_space_starts_full_and_narrows() -> None:
+    assert len(version_space(2, ())) == hypothesis_count(2)
+
+    one_sample = (((False, False), True),)
+    space = version_space(2, one_sample)
+    assert len(space) == hypothesis_count(2) // 2
+    assert all(predict(table, (False, False)) is True for table in space)
+
+
+def test_version_space_finds_the_xor_table() -> None:
+    xor_samples = (
+        ((False, False), False),
+        ((True, False), True),
+        ((False, True), True),
+        ((True, True), False),
+    )
+    space = version_space(2, xor_samples)
+    assert space == (truth_table(0b0110, 2),)
+
+
+def test_predictions_at_exposes_disagreement() -> None:
+    full = version_space(2, ())
+    assert predictions_at(full, (False, False)) == (False, True)
+    assert unanimous_prediction(full, (False, False)) is None
+
+    partial = version_space(2, (((False, False), True),))
+    assert predictions_at(partial, (True, True)) == (False, True)
+
+
+def test_unanimous_prediction_returns_the_shared_value() -> None:
+    table = truth_table(0b0110, 2)
+    assert predictions_at((table,), (True, False)) == (True,)
+    assert unanimous_prediction((table,), (True, False)) is True
+
+
+def test_empty_version_space_has_no_prediction() -> None:
+    assert predictions_at((), (False,)) == ()
+    assert unanimous_prediction((), (False,)) is None
+
+
+def test_predictions_at_rejects_bad_inputs() -> None:
+    with pytest.raises(ValueError, match="empty"):
+        predictions_at((), ())
+    with pytest.raises(ValueError, match="length"):
+        predictions_at(((False,),), (True, False))
+    with pytest.raises(ValueError, match="booleans"):
+        predictions_at(((False, True),), (0,))  # type: ignore[arg-type]
+
+
+@pytest.mark.parametrize(
+    "call",
+    [
+        lambda: version_space(0, ()),
+        lambda: version_space(MAX_FEATURES + 1, ()),
+        lambda: version_space(1, (5,)),  # type: ignore[arg-type]
+        lambda: version_space(1, (((False, True), True),)),  # type: ignore[arg-type]
+    ],
+)
+def test_version_space_rejects_invalid_inputs(call: object) -> None:
     with pytest.raises(ValueError):
         call()  # type: ignore[operator]
 

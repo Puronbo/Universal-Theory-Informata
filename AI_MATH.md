@@ -96,6 +96,17 @@ truth table in the class, and the learner returns one. Two samples that assign
 both labels to the same input are inconsistent, and the learner returns `None`.
 Learning, in this finite setting, is search over a finite set of functions.
 
+### 3.1 The limit of the finite class
+
+The set of all consistent tables is the version space.
+`version_space(n, samples)` returns it, and `predictions_at(space, x)` returns
+the distinct predictions on an input \(x\). If both `False` and `True` occur,
+the data do not determine the output; `unanimous_prediction` returns a value
+only when every survivor agrees. After a single sample on two features, the
+space still has 8 tables, and on an unseen input both labels occur. This is the
+exact reason the module does not claim generalization beyond the finite class:
+consistency with samples leaves a set of functions, not a unique answer.
+
 ## 4. Mathematics is a finite search whose output is checkable
 
 Fix a propositional language with variables and implication. A formula is a
@@ -157,6 +168,8 @@ with different status labels.
 - A Boolean hypothesis on \(n\) features is a truth table, and there are
   \(2^{2^n}\) of them.
 - Learning a consistent hypothesis is a finite search over that class.
+- The version space is the exact set of consistent hypotheses, and disagreement
+  on an unseen input is explicit.
 - A propositional derivation is a finite list checked by a finite procedure.
 - Finding a derivation by modus-ponens closure is a finite search.
 - These are standard finite statements, implemented exactly.
