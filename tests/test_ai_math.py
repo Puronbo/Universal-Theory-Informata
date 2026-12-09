@@ -1,0 +1,301 @@
+"""Tests for the finite AI/math core."""
+
+from __future__ import annotations
+
+import pytest
+
+from model.ai_math import (
+    MAX_FEATURES,
+    Derivation,
+    FiniteAgent,
+    agent_count,
+    check_derivation,
+    consistent_with,
+    derive,
+    hypothesis_count,
+    is_formula,
+    learn_hypothesis,
+    modus_ponens,
+    predict,
+    prop_implication,
+    prop_variable,
+    truth_table,
+)
+
+A = prop_variable("A")
+B = prop_variable("B")
+C = prop_variable("C")
+D = prop_variable("D")
+AB = prop_implication(A, B)
+BC = prop_implication(B, C)
+AC = prop_implication(A, C)
+
+
+def make_agent(
+    states: tuple[str, ...],
+    actions: tuple[str, ...],
+    table: tuple[tuple[str, str], ...],
+) -> FiniteAgent:
+    return FiniteAgent(states, actions, table)
+
+
+def test_agent_is_a_total_function() -> None:
+    agent = make_agent(("s0", "s1"), ("left", "right"), (("s0", "left"), ("s1", "right")))
+    assert agent.act("s0") == "left"
+    assert agent.act("s1") == "right"
+
+
+def test_agent_rejects_unknown_state_on_act() -> None:
+    agent = make_agent(("s0",), ("go",), (("s0", "go"),))
+    with pytest.raises(ValueError, match="unknown state"):
+        agent.act("s1")
+
+
+@pytest.mark.parametrize(
+    "build",
+    [
+        lambda: FiniteAgent(["s0"], ("go",), (("s0", "go"),)),  # type: ignore[arg-type]
+        lambda: FiniteAgent(("s0",), ["go"], (("s0", "go"),)),  # type: ignore[arg-type]
+        lambda: FiniteAgent(("s0",), ("go",), [("s0", "go")]),  # type: ignore[arg-type]
+        lambda: FiniteAgent((), ("go",), ()),
+        lambda: FiniteAgent(("s0",), (), ()),
+        lambda: FiniteAgent((1,), ("go",), ((1, "go"),)),  # type: ignore[arg-type]
+        lambda: FiniteAgent(("s0",), (1,), (("s0", 1),)),  # type: ignore[arg-type]
+        lambda: FiniteAgent(("s0", "s0"), ("go",), (("s0", "go"),)),
+        lambda: FiniteAgent(("s0",), ("go", "go"), (("s0", "go"),)),
+        lambda: FiniteAgent(("s0",), ("go",), (("s0",),)),  # type: ignore[arg-type]
+        lambda: FiniteAgent(("s0",), ("go",), ("s0",)),  # type: ignore[arg-type]
+        lambda: FiniteAgent(("s0",), ("go",), ((1, 2),)),  # type: ignore[arg-type]
+        lambda: FiniteAgent(("s0",), ("go",), (("s0", "stop"),)),
+        lambda: FiniteAgent(("s0", "s1"), ("go",), (("s0", "go"), ("s0", "go"))),
+        lambda: FiniteAgent(("s0", "s1"), ("go",), (("s0", "go"),)),
+    ],
+)
+def test_agent_rejects_invalid_definitions(build: object) -> None:
+    with pytest.raises(ValueError):
+        build()  # type: ignore[operator]
+
+
+def test_agent_composition_is_associative() -> None:
+    states = ("s0", "s1", "s2")
+    f = make_agent(states, states, (("s0", "s1"), ("s1", "s2"), ("s2", "s0")))
+    g = make_agent(states, states, (("s0", "s2"), ("s1", "s0"), ("s2", "s1")))
+    h = make_agent(states, states, (("s0", "s0"), ("s1", "s2"), ("s2", "s1")))
+
+    assert f.compose(g).act("s0") == f.act(g.act("s0"))
+    assert (f.compose(g)).compose(h) == f.compose(g.compose(h))
+
+
+def test_agent_composition_requires_an_endomorphism() -> None:
+    left = make_agent(("s0",), ("go",), (("s0", "go"),))
+    other = make_agent(("s1",), ("go",), (("s1", "go"),))
+    with pytest.raises(ValueError, match="share"):
+        left.compose(other)
+
+    non_endo = make_agent(("s0",), ("go",), (("s0", "go"),))
+    with pytest.raises(ValueError, match="actions"):
+        non_endo.compose(non_endo)
+
+
+def test_agent_count_counts_policies() -> None:
+    assert agent_count(1, 1) == 1
+    assert agent_count(3, 2) == 8
+    assert agent_count(2, 3) == 9
+
+
+@pytest.mark.parametrize(
+    "call",
+    [
+        lambda: agent_count(0, 1),
+        lambda: agent_count(1, 0),
+        lambda: agent_count(True, 1),
+        lambda: agent_count(1, 1.0),
+    ],
+)
+def test_agent_count_rejects_invalid_sizes(call: object) -> None:
+    with pytest.raises(ValueError):
+        call()  # type: ignore[operator]
+
+
+def test_hypothesis_count_and_truth_tables() -> None:
+    assert hypothesis_count(1) == 4
+    assert hypothesis_count(2) == 16
+    assert hypothesis_count(MAX_FEATURES) == 2 ** (2**MAX_FEATURES)
+
+    table = truth_table(0b0110, 2)
+    assert table == (False, True, True, False)
+    assert predict(table, (False, False)) is False
+    assert predict(table, (True, False)) is True
+    assert predict(table, (False, True)) is True
+    assert predict(table, (True, True)) is False
+
+
+@pytest.mark.parametrize("n", [0, -1, True, 1.0, MAX_FEATURES + 1])
+def test_hypothesis_count_rejects_invalid_features(n: object) -> None:
+    with pytest.raises(ValueError):
+        hypothesis_count(n)  # type: ignore[arg-type]
+
+
+@pytest.mark.parametrize("index", [-1, 1 << 4, True, 1.0])
+def test_truth_table_rejects_invalid_indices(index: object) -> None:
+    with pytest.raises(ValueError):
+        truth_table(index, 2)  # type: ignore[arg-type]
+
+
+def test_predict_rejects_bad_inputs() -> None:
+    with pytest.raises(ValueError, match="empty"):
+        predict((False,), ())
+    with pytest.raises(ValueError, match="length"):
+        predict((False,), (True, False))
+    with pytest.raises(ValueError, match="booleans"):
+        predict((False, True, False, True), (0, False))  # type: ignore[arg-type]
+
+
+def test_consistent_with_handles_agreement_disagreement_and_empty() -> None:
+    table = truth_table(0b0110, 2)
+    agreeing = (((False, False), False), ((True, False), True))
+    disagreeing = (((False, False), True),)
+    assert consistent_with(table, agreeing) is True
+    assert consistent_with(table, disagreeing) is False
+    assert consistent_with(table, ()) is True
+
+
+def test_learn_hypothesis_finds_xor() -> None:
+    xor_samples = (
+        ((False, False), False),
+        ((True, False), True),
+        ((False, True), True),
+        ((True, True), False),
+    )
+    table = learn_hypothesis(2, xor_samples)
+    assert table is not None
+    assert all(predict(table, inputs) is label for inputs, label in xor_samples)
+
+
+def test_learn_hypothesis_returns_none_for_contradictory_labels() -> None:
+    contradictory = (
+        ((False, False), True),
+        ((False, False), False),
+    )
+    assert learn_hypothesis(2, contradictory) is None
+
+
+@pytest.mark.parametrize(
+    "call",
+    [
+        lambda: learn_hypothesis(0, ()),
+        lambda: learn_hypothesis(MAX_FEATURES + 1, ()),
+        lambda: learn_hypothesis(1, (5,)),  # type: ignore[arg-type]
+        lambda: learn_hypothesis(1, ((False, True, False),)),  # type: ignore[arg-type]
+        lambda: learn_hypothesis(1, ((5, True),)),  # type: ignore[arg-type]
+        lambda: learn_hypothesis(1, (((0,), True),)),  # type: ignore[arg-type]
+        lambda: learn_hypothesis(2, (((False,), True),)),  # type: ignore[arg-type]
+        lambda: learn_hypothesis(1, (((False,), 1),)),  # type: ignore[arg-type]
+    ],
+)
+def test_learn_hypothesis_rejects_invalid_inputs(call: object) -> None:
+    with pytest.raises(ValueError):
+        call()  # type: ignore[operator]
+
+
+def test_formula_constructors() -> None:
+    assert A == ("var", "A")
+    assert AB == ("impl", A, B)
+    assert is_formula(A)
+    assert is_formula(AB)
+    assert not is_formula(("var",))
+    assert not is_formula(("var", ""))
+    assert not is_formula(("var", 1))
+    assert not is_formula(("impl", A))
+    assert not is_formula(("impl", ("bad",), B))
+    assert not is_formula(("other", A, B))
+    assert not is_formula(())
+    assert not is_formula("A")
+
+
+@pytest.mark.parametrize("name", ["", 1, None])
+def test_prop_variable_rejects_bad_names(name: object) -> None:
+    with pytest.raises(ValueError):
+        prop_variable(name)  # type: ignore[arg-type]
+
+
+def test_prop_implication_rejects_non_formulas() -> None:
+    with pytest.raises(ValueError, match="left"):
+        prop_implication(("bad",), B)
+    with pytest.raises(ValueError, match="right"):
+        prop_implication(A, ("bad",))
+
+
+def test_modus_ponens_both_directions_and_failure() -> None:
+    assert modus_ponens(A, AB, B) is True
+    assert modus_ponens(AB, A, B) is True
+    assert modus_ponens(A, BC, C) is False
+    assert modus_ponens(("x", A, B), A, B) is False
+    assert modus_ponens(A, ("x", A, B), B) is False
+
+
+def test_check_derivation_accepts_a_valid_proof() -> None:
+    basis = (A, AB, BC)
+    steps = (A, AB, B, BC, C)
+    assert check_derivation(basis, steps) is True
+
+
+def test_check_derivation_rejects_an_unjustified_step() -> None:
+    assert check_derivation((A, AB, BC), (C,)) is False
+    assert check_derivation((), ()) is True
+
+
+def test_check_derivation_rejects_non_formulas() -> None:
+    with pytest.raises(ValueError, match="basis"):
+        check_derivation((("bad",),), ())
+    with pytest.raises(ValueError, match="step"):
+        check_derivation((A,), (("bad",),))
+
+
+def test_derivation_validates_construction() -> None:
+    derivation = Derivation((A, AB, BC), (A, AB, B, BC, C), C)
+    assert derivation.target == C
+
+    with pytest.raises(ValueError, match="tuples"):
+        Derivation([A], (A,), A)  # type: ignore[arg-type]
+    with pytest.raises(ValueError, match="tuples"):
+        Derivation((A,), [A], A)  # type: ignore[arg-type]
+    with pytest.raises(ValueError, match="valid derivation"):
+        Derivation((A,), (B,), B)
+    with pytest.raises(ValueError, match="target"):
+        Derivation((A,), (A,), B)
+
+
+def test_derive_finds_a_proof() -> None:
+    derivation = derive((A, AB, BC), C, max_steps=5)
+    assert derivation is not None
+    assert derivation.target == C
+    assert check_derivation(derivation.basis, derivation.steps) is True
+
+
+def test_derive_returns_a_premise_directly() -> None:
+    derivation = derive((A, B), B)
+    assert derivation is not None
+    assert derivation.steps == (A, B)
+
+
+def test_derive_returns_none_when_the_target_is_out_of_reach() -> None:
+    assert derive((A, AB, BC), C, max_steps=2) is None
+    assert derive((A,), B, max_steps=4) is None
+    assert derive((A, AB, BC, AC), D, max_steps=16) is None
+
+
+@pytest.mark.parametrize(
+    "call",
+    [
+        lambda: derive((), A),
+        lambda: derive((("bad",),), A),
+        lambda: derive((A,), ("bad",)),  # type: ignore[arg-type]
+        lambda: derive((A,), B, max_steps=0),
+        lambda: derive((A,), B, max_steps=True),
+        lambda: derive((A,), B, max_steps=1.0),  # type: ignore[arg-type]
+    ],
+)
+def test_derive_rejects_invalid_inputs(call: object) -> None:
+    with pytest.raises(ValueError):
+        call()  # type: ignore[operator]

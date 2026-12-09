@@ -67,6 +67,7 @@ Matplotlib in `plotting` (lazy, inside functions).
 | `phase.py` | Complex phase, observable intensity, wavelength/wavenumber | **grounded** (standard complex arithmetic) |
 | `pi_intersection.py` | Archimedes' nested rational intervals whose intersection is `{pi}` | **grounded** (exact rational enclosures) |
 | `info_recycling.py` | Permutation invariance, reset accounting, Landauer bound, mutual information | **grounded** (standard finite information theory; the death reading is interpretation) |
+| `ai_math.py` | Finite agents, finite truth-table learning, checked propositional derivations | **grounded** (standard finite functions and proof checking; the identity slogan is interpretation) |
 | `superoperator.py` | Liouvillian, commutant zero modes, resolvent, truncated oscillator | **grounded** (standard linear algebra) |
 | `symmetry_breaking.py` | Double-well potential, minima, curvature, toy vev | **toy** (classical mechanism) |
 | `spacebar.py` | Candidate parameters of the press: proper time, phase, ticks, mass shell | **grounded** (standard kinematics) |
@@ -274,6 +275,15 @@ bit. A permutation preserves mutual information, while a local reset destroys
 it, which is the data-processing inequality in the smallest case. The death
 reading is a labelled model, not a physical theory; the details and the limits
 are in `DEATH_RECYCLING.md`.
+
+`model.ai_math` gives the finite core behind "AI is math and math is AI". A
+deterministic agent is a function from a finite state set to a finite action
+set, so there are \(|A|^{|S|}\) of them. A Boolean hypothesis on \(n\) features
+is a truth table, so there are \(2^{2^n}\), and learning is a finite search for
+a consistent table. A propositional derivation is a finite list checked line by
+line, and `derive` finds one by bounded modus-ponens closure. The shared shape
+is finite; the identity of the two words is an interpretation, not a theorem.
+The details and the limits are in `AI_MATH.md`.
 
 ## Dependencies
 

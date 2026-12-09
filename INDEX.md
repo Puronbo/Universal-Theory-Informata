@@ -36,8 +36,8 @@
 - `DEATH_RECYCLING.md` — finite information bookkeeping: permutation invariance, erasure into the environment, Landauer's bound, and the data-processing split
 
 ## Code
-- `model/` — 47 Python modules (engine)
-- `tests/` — 51 test files (1091 tests)
+- `model/` — 48 Python modules (engine)
+- `tests/` — 52 test files (1156 tests)
 - `lean/` — Lean 4 math core (17 modules, mathlib)
 - `cli.py` — CLI entry point
 - `simulate.py` — end-to-end demo
@@ -48,7 +48,7 @@
 - `docs/` — API reference (pydoc)
 
 ## Verification
-- `python -m pytest tests/ -q` → 1091/1091 pass
+- `python -m pytest tests/ -q` → 1156/1156 pass
 - `cd lean && lake build` → clean (18,116 jobs)
 - `python validate_claims.py` → clean
 - `python run_all.py` → PASS

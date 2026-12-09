@@ -1,0 +1,167 @@
+# AI Is Math and Math Is AI
+
+> **Source:** the instruction "AI is math and math is AI" (2026-12-09).
+> **Status:** the slogan is split into one exact finite core and one
+> interpretive stance. Finite agents, finite hypothesis classes, and finite
+> proof search are ordinary mathematical objects; calling that shared structure
+> "AI" or "mathematics" is a choice of vocabulary, not a proved identity.
+
+## 1. The claim, split in two
+
+The sentence can be read in two ways.
+
+1. **Exact reading.** A deterministic agent with finitely many states and
+   actions is a function on finite sets. A finite learner searches a finite
+   class of such functions. A proof is a finite sequence checked by a finite
+   procedure, and finding one is a finite search. These are mathematical
+   statements about finite objects.
+2. **Interpretive reading.** "AI" and "mathematics" name the same activity of
+   finite symbol manipulation. This is a stance about vocabulary and emphasis,
+   not a theorem that the two words are synonyms in every context.
+
+Only the first reading is asserted here. Everything below is a statement about
+finite functions, finite search, and checked derivations.
+
+## 2. An agent is a finite function
+
+Let \(S\) be a finite set of states and \(A\) a finite set of actions. A
+deterministic policy is a function
+
+\[
+\pi:S\to A .
+\]
+
+There is no further structure in the definition, so the number of such policies
+is
+
+\[
+|A|^{|S|}.
+\]
+
+`FiniteAgent` stores \(\pi\) as a finite table and `agent_count(|S|,|A|)`
+returns the count. When \(S=A\), two policies compose:
+
+\[
+(\pi\circ\sigma)(s)=\pi(\sigma(s)).
+\]
+
+`FiniteAgent.compose` implements this, and composition is associative because
+function composition is associative. An agent is therefore a finite
+mathematical object with no hidden ingredient.
+
+## 3. Learning is a finite search
+
+A Boolean hypothesis on \(n\) features is a function
+
+\[
+h:\{0,1\}^n\to\{0,1\}.
+\]
+
+It is determined by a truth table with \(2^n\) entries, so the class contains
+
+\[
+2^{2^n}
+\]
+
+functions. `truth_table(i, n)` enumerates them and `hypothesis_count(n)`
+returns the size. The implementation caps \(n\) at `MAX_FEATURES = 4` so the
+scan stays small; the counting formula itself is general.
+
+A finite data set is a list of pairs \((x,y)\) with \(x\in\{0,1\}^n\) and
+\(y\in\{0,1\}\). A hypothesis is consistent when \(h(x)=y\) for every sample.
+`learn_hypothesis(n, samples)` scans the finite class and returns the first
+consistent table, or `None` if the labels contradict every function in the
+class.
+
+For example, the four samples of XOR on two features are consistent with a
+truth table in the class, and the learner returns one. Two samples that assign
+both labels to the same input are inconsistent, and the learner returns `None`.
+Learning, in this finite setting, is search over a finite set of functions.
+
+## 4. Mathematics is a finite search whose output is checkable
+
+Fix a propositional language with variables and implication. A formula is a
+finite tree:
+
+\[
+A,\qquad A\to B .
+\]
+
+`prop_variable` and `prop_implication` build formulas, and `is_formula` checks
+the grammar.
+
+Modus ponens is the step
+
+\[
+\frac{A\qquad A\to B}{B}.
+\]
+
+`modus_ponens(A, A→B, B)` recognizes it in either argument order. A derivation
+from a finite basis is a finite list in which every line is a basis formula or
+follows from two earlier lines by modus ponens. `check_derivation(basis, steps)`
+checks exactly that, line by line.
+
+`derive(basis, target, max_steps)` is a finite forward-chaining search: it
+closes the basis under modus ponens until the target appears or the line budget
+is exhausted. A returned `Derivation` verifies its own steps, so the search
+cannot return an unchecked proof. Searching and checking are both finite
+procedures on finite objects.
+
+This is the exact content of "doing mathematics is an AI problem" in the
+present setting: proof search is a search agent, and the checker is a
+mathematical function.
+
+## 5. The shared core and the limit
+
+The three sections share one shape:
+
+| Setting | Finite object | Finite operation |
+|---|---|---|
+| Agent | policy \(S\to A\) | composition |
+| Learner | truth table | search for consistency |
+| Proof | derivation list | modus-ponens closure |
+
+In each row the object is finite and the operation is a finite procedure. That
+is the checkable sense in which AI and mathematics meet. The further sentence
+"and they are the same thing" is a reading of that shared shape. It is not a
+claim that a program is conscious, that mathematics has intentions, or that
+every mathematical activity is literally a search. Those are different claims
+with different status labels.
+
+## 6. What is claimed
+
+- A deterministic agent on finite sets is a finite function, and there are
+  \(|A|^{|S|}\) of them.
+- A Boolean hypothesis on \(n\) features is a truth table, and there are
+  \(2^{2^n}\) of them.
+- Learning a consistent hypothesis is a finite search over that class.
+- A propositional derivation is a finite list checked by a finite procedure.
+- Finding a derivation by modus-ponens closure is a finite search.
+- These are standard finite statements, implemented exactly.
+
+## 7. What is not claimed
+
+- That "AI" and "mathematics" are synonyms in every context. The identity is a
+  stance about a shared finite core.
+- That a finite agent understands, intends, or is conscious.
+- That all mathematical reasoning is search. The module covers one checked
+  proof system, not mathematics as a whole.
+- That a learner generalizes beyond the finite hypothesis class. Consistency
+  with samples is not a guarantee about unseen inputs.
+- That the counting formulas say anything about computational cost or
+  tractability. They count objects, not steps.
+- That this settles the philosophy of mathematics or the philosophy of mind.
+
+## 8. References
+
+- Turing, A. M. (1936). "On Computable Numbers, with an Application to the
+  Entscheidungsproblem." *Proceedings of the London Mathematical Society* 42,
+  230–265.
+- Church, A. (1936). "An Unsolvable Problem of Elementary Number Theory."
+  *American Journal of Mathematics* 58, 345–363.
+- Halmos, P. R., and Givant, S. (1998). *Logic as Algebra*. Mathematical
+  Association of America. (Propositional derivations and modus ponens.)
+- Mitchell, T. M. (1997). *Machine Learning*. McGraw-Hill. (Finite hypothesis
+  classes and version spaces.)
+- `model/ai_math.py`, `tests/test_ai_math.py`, and `examples/ai_math.py` for the
+  executable form.

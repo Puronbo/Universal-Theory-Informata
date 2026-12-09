@@ -31,6 +31,7 @@ Modules:
 - lattice: Boolean lattice of pole strings over the dual pairs.
 - phase: Complex phase, observable intensity, and wavelength/wavenumber.
 - pi_intersection: Pi as the nested intersection of Archimedean rational intervals.
+- ai_math: Finite agents, finite learners, and finite proof search as one mathematical object.
 - info_recycling: Finite information bookkeeping for permutation, reset, and correlation recycling.
 - superoperator: Liouvillian commutator and commutant zero modes.
 - symmetry_breaking: Double-well potential and a nonzero vacuum value (toy model).
@@ -53,6 +54,22 @@ Constants:
 - DESI_REFERENCE: DESI DR2 reference values
 """
 
+from model.ai_math import (
+    Derivation,
+    FiniteAgent,
+    agent_count,
+    check_derivation,
+    consistent_with,
+    derive,
+    hypothesis_count,
+    is_formula,
+    learn_hypothesis,
+    modus_ponens,
+    predict,
+    prop_implication,
+    prop_variable,
+    truth_table,
+)
 from model.antithesis import (
     LogConjugacy,
     OrbitComparison,
@@ -488,6 +505,21 @@ __all__ = [
     "MILESTONE_YEARS",
     "PLANCK_TIME",
     "DESI_REFERENCE",
+    # AI and math
+    "Derivation",
+    "FiniteAgent",
+    "agent_count",
+    "check_derivation",
+    "consistent_with",
+    "derive",
+    "hypothesis_count",
+    "is_formula",
+    "learn_hypothesis",
+    "modus_ponens",
+    "predict",
+    "prop_implication",
+    "prop_variable",
+    "truth_table",
     # Ternary
     "is_valid_state",
     "net_zero",

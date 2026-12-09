@@ -40,6 +40,7 @@ OVERCLAIM_TARGETS = [
     "STEP_EXPANSION.md",
     "PI_INTERSECTION.md",
     "DEATH_RECYCLING.md",
+    "AI_MATH.md",
 ]
 
 

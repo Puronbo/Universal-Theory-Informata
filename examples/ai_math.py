@@ -1,0 +1,95 @@
+"""One finite object behind "AI is math and math is AI".
+
+Run from the repository root:
+
+    python examples/ai_math.py
+
+The first block treats an agent as a finite function and counts the policies.
+The second block learns a Boolean function by finite search. The third block
+searches for a propositional derivation and checks it line by line.
+"""
+
+from __future__ import annotations
+
+import os
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
+from model.ai_math import (
+    FiniteAgent,
+    agent_count,
+    check_derivation,
+    derive,
+    hypothesis_count,
+    learn_hypothesis,
+    predict,
+    prop_implication,
+    prop_variable,
+)
+
+
+def main() -> None:
+    """Print the agent, learner, and proof-search views."""
+    print("== an agent is a finite function ==")
+    states = ("s0", "s1", "s2")
+    flip = FiniteAgent(
+        states,
+        states,
+        (("s0", "s1"), ("s1", "s2"), ("s2", "s0")),
+    )
+    swap = FiniteAgent(
+        states,
+        states,
+        (("s0", "s2"), ("s1", "s0"), ("s2", "s1")),
+    )
+    print(f"states        {states}")
+    print(f"policies      {agent_count(len(states), len(states))}")
+    print(f"flip(s0)      {flip.act('s0')}")
+    print(f"flip o swap   {flip.compose(swap).act('s0')}")
+    print()
+
+    print("== a learner searches a finite truth-table class ==")
+    features = 2
+    print(f"features      {features}")
+    print(f"hypotheses    {hypothesis_count(features)}")
+    samples = (
+        ((False, False), False),
+        ((True, False), True),
+        ((False, True), True),
+        ((True, True), False),
+    )
+    table = learn_hypothesis(features, samples)
+    print(f"samples       {samples}")
+    print(f"learned       {table}")
+    if table is not None:
+        outputs = tuple(predict(table, inputs) for inputs, _ in samples)
+        print(f"predictions   {outputs}")
+    print()
+
+    print("== a proof is a checked finite list ==")
+    a = prop_variable("A")
+    b = prop_variable("B")
+    c = prop_variable("C")
+    ab = prop_implication(a, b)
+    bc = prop_implication(b, c)
+    basis = (a, ab, bc)
+    derivation = derive(basis, c)
+    print(f"basis         {basis}")
+    if derivation is not None:
+        print(f"steps         {derivation.steps}")
+        print(f"target        {derivation.target}")
+        print(f"checked       {check_derivation(derivation.basis, derivation.steps)}")
+    else:
+        print("no derivation within the budget")
+    print()
+
+    print("== the shared shape ==")
+    print("agent    : finite function S -> A, composed as a function")
+    print("learner  : finite truth table, found by finite search")
+    print("proof    : finite derivation, found by finite search and checked")
+    print("The identity of AI and math is an interpretation of this shape.")
+
+
+if __name__ == "__main__":
+    main()

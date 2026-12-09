@@ -1,0 +1,427 @@
+"""AI is math and math is AI: a finite, checkable reading.
+
+The slogan is not a theorem. It has one part that can be stated exactly and one
+part that is a stance:
+
+- **Exact part.** A deterministic agent with finitely many states and actions is
+  a finite function. A finite learner searches a finite class of functions. A
+  proof is a finite sequence checked by a finite procedure, and finding one is a
+  finite search. All three are finite mathematical objects.
+- **Interpretive part.** Calling that shared structure "AI" or "mathematics" is
+  a choice of vocabulary. Nothing here claims that a program understands, that
+  mathematics is conscious, or that the two words are synonyms in every sense.
+
+The module implements the exact part only. ``AI_MATH.md`` records the boundary.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Sequence
+from dataclasses import dataclass
+from typing import TypeGuard
+
+MAX_FEATURES = 4
+
+Formula = tuple[object, ...]
+
+
+def _index(value: int, minimum: int, name: str) -> int:
+    """Return ``value`` after checking that it is an integer of at least ``minimum``."""
+    if isinstance(value, bool) or not isinstance(value, int):
+        raise ValueError(f"{name} must be an integer")
+    if value < minimum:
+        raise ValueError(f"{name} must be at least {minimum}, got {value}")
+    return value
+
+
+# Finite agents --------------------------------------------------------------
+
+
+@dataclass(frozen=True)
+class FiniteAgent:
+    """A deterministic agent with finite states and actions.
+
+    The agent is a total function from ``states`` to ``actions``, stored as a
+    table of ``(state, action)`` pairs. Because the domains are finite, the
+    agent is a finite mathematical object.
+
+    Attributes:
+        states: Distinct state names.
+        actions: Distinct action names.
+        table: One ``(state, action)`` pair for every state.
+    """
+
+    states: tuple[str, ...]
+    actions: tuple[str, ...]
+    table: tuple[tuple[str, str], ...]
+
+    def __post_init__(self) -> None:
+        if not isinstance(self.states, tuple):
+            raise ValueError("states must be a tuple")
+        if not isinstance(self.actions, tuple):
+            raise ValueError("actions must be a tuple")
+        if not isinstance(self.table, tuple):
+            raise ValueError("table must be a tuple")
+        if not self.states:
+            raise ValueError("states must not be empty")
+        if not self.actions:
+            raise ValueError("actions must not be empty")
+        if any(not isinstance(state, str) for state in self.states):
+            raise ValueError("states must be strings")
+        if any(not isinstance(action, str) for action in self.actions):
+            raise ValueError("actions must be strings")
+        if len(set(self.states)) != len(self.states):
+            raise ValueError("states must be unique")
+        if len(set(self.actions)) != len(self.actions):
+            raise ValueError("actions must be unique")
+
+        keys: list[str] = []
+        for entry in self.table:
+            if not isinstance(entry, tuple) or len(entry) != 2:
+                raise ValueError("table entries must be (state, action) pairs")
+            key, value = entry
+            if not isinstance(key, str) or not isinstance(value, str):
+                raise ValueError("table entries must be string pairs")
+            if value not in self.actions:
+                raise ValueError(f"table value {value!r} is not an action")
+            keys.append(key)
+        if len(set(keys)) != len(keys):
+            raise ValueError("table keys must be unique")
+        if set(keys) != set(self.states):
+            raise ValueError("table must assign exactly one action to every state")
+
+    def act(self, state: str) -> str:
+        """Return the action selected in ``state``.
+
+        Raises:
+            ValueError: If ``state`` is not a state of this agent.
+        """
+        for key, value in self.table:
+            if key == state:
+                return value
+        raise ValueError(f"unknown state: {state!r}")
+
+    def compose(self, other: FiniteAgent) -> FiniteAgent:
+        """Return the composition ``self ∘ other``.
+
+        Composition requires both agents to be endomorphisms on the same finite
+        set, so ``states == actions``. The composition is again a finite agent.
+
+        Raises:
+            ValueError: If the agents do not share an endomorphism domain.
+        """
+        if self.states != other.states or self.actions != other.actions:
+            raise ValueError("agents must share the same state and action sets")
+        if self.states != self.actions:
+            raise ValueError("composition requires actions to equal states")
+        table = tuple((state, self.act(other.act(state))) for state in self.states)
+        return FiniteAgent(self.states, self.actions, table)
+
+
+def agent_count(n_states: int, n_actions: int) -> int:
+    """Return the number of deterministic agents on the given finite sets.
+
+    A policy is an arbitrary function from states to actions, so the count is
+    ``n_actions ** n_states``.
+
+    Raises:
+        ValueError: If either size is not a positive integer.
+    """
+    n_states = _index(n_states, 1, "n_states")
+    n_actions = _index(n_actions, 1, "n_actions")
+    return int(n_actions**n_states)
+
+
+# Finite learners ------------------------------------------------------------
+
+
+def _features(n: int) -> int:
+    """Return ``n`` after checking the tractable feature bound."""
+    n = _index(n, 1, "n")
+    if n > MAX_FEATURES:
+        raise ValueError(f"n must be at most {MAX_FEATURES}, got {n}")
+    return n
+
+
+def hypothesis_count(n: int) -> int:
+    """Return the number of Boolean functions on ``n`` Boolean features.
+
+    A truth table on ``n`` bits has ``2**n`` entries, so there are
+    ``2**(2**n)`` such functions.
+
+    Raises:
+        ValueError: If ``n`` is outside ``1..MAX_FEATURES``.
+    """
+    n = _features(n)
+    return int(2 ** (2**n))
+
+
+def truth_table(index: int, n: int) -> tuple[bool, ...]:
+    """Return the ``index``-th truth table on ``n`` Boolean features.
+
+    Bit ``i`` of ``index`` is the output on the input whose little-endian value
+    is ``i``.
+
+    Raises:
+        ValueError: If ``n`` or ``index`` is out of range.
+    """
+    n = _features(n)
+    index = _index(index, 0, "index")
+    size = 1 << n
+    if index >= 1 << size:
+        raise ValueError(f"index must be less than {1 << size}, got {index}")
+    return tuple(bool((index >> position) & 1) for position in range(size))
+
+
+def predict(table: Sequence[bool], inputs: Sequence[bool]) -> bool:
+    """Return the truth table's output on ``inputs``.
+
+    The input order is little-endian: the first input is the least significant
+    bit of the row index.
+
+    Raises:
+        ValueError: If the inputs are empty, non-Boolean, or the table size is
+            not ``2**len(inputs)``.
+    """
+    if not inputs:
+        raise ValueError("inputs must not be empty")
+    if len(table) != 1 << len(inputs):
+        raise ValueError("table length must equal 2**len(inputs)")
+    row = 0
+    for position, value in enumerate(inputs):
+        if not isinstance(value, bool):
+            raise ValueError("inputs entries must be booleans")
+        if value:
+            row |= 1 << position
+    return bool(table[row])
+
+
+def _samples(
+    samples: Sequence[tuple[Sequence[bool], bool]], n: int
+) -> tuple[tuple[tuple[bool, ...], bool], ...]:
+    """Return validated ``(inputs, label)`` samples for ``n`` features."""
+    normalized: list[tuple[tuple[bool, ...], bool]] = []
+    for sample in samples:
+        try:
+            inputs, label = sample
+        except (TypeError, ValueError):
+            raise ValueError("each sample must be an (inputs, label) pair") from None
+        try:
+            inputs = tuple(inputs)
+        except TypeError:
+            raise ValueError("sample inputs must be a sequence") from None
+        if len(inputs) != n:
+            raise ValueError(f"each sample must have {n} inputs")
+        if any(not isinstance(value, bool) for value in inputs):
+            raise ValueError("sample inputs must be booleans")
+        if not isinstance(label, bool):
+            raise ValueError("sample labels must be booleans")
+        normalized.append((inputs, label))
+    return tuple(normalized)
+
+
+def consistent_with(
+    table: Sequence[bool],
+    samples: Sequence[tuple[Sequence[bool], bool]],
+) -> bool:
+    """Return whether ``table`` agrees with every sample.
+
+    An empty sample set is vacuously consistent.
+    """
+    for inputs, label in samples:
+        if predict(table, inputs) != label:
+            return False
+    return True
+
+
+def learn_hypothesis(
+    n: int,
+    samples: Sequence[tuple[Sequence[bool], bool]],
+) -> tuple[bool, ...] | None:
+    """Return the first truth table on ``n`` features consistent with ``samples``.
+
+    Learning is a finite search over a finite function class. The first
+    consistent function is returned; ``None`` means that no function in the
+    class fits the labels.
+
+    Raises:
+        ValueError: If ``n`` or a sample is invalid.
+    """
+    n = _features(n)
+    normalized = _samples(samples, n)
+    for index in range(hypothesis_count(n)):
+        table = truth_table(index, n)
+        if consistent_with(table, normalized):
+            return table
+    return None
+
+
+# Finite proof search --------------------------------------------------------
+
+
+def prop_variable(name: str) -> Formula:
+    """Return the propositional variable ``name``.
+
+    Raises:
+        ValueError: If ``name`` is not a string.
+    """
+    if not isinstance(name, str) or not name:
+        raise ValueError("name must be a non-empty string")
+    return ("var", name)
+
+
+def prop_implication(left: Formula, right: Formula) -> Formula:
+    """Return the implication ``left -> right``.
+
+    Raises:
+        ValueError: If either argument is not a formula.
+    """
+    left = _require_formula(left, "left")
+    right = _require_formula(right, "right")
+    return ("impl", left, right)
+
+
+def is_formula(value: object) -> TypeGuard[Formula]:
+    """Return whether ``value`` is a propositional formula."""
+    if not isinstance(value, tuple) or not value:
+        return False
+    tag = value[0]
+    if tag == "var":
+        return len(value) == 2 and isinstance(value[1], str) and bool(value[1])
+    if tag == "impl":
+        return len(value) == 3 and is_formula(value[1]) and is_formula(value[2])
+    return False
+
+
+def _require_formula(value: object, name: str) -> Formula:
+    """Return ``value`` after checking that it is a formula."""
+    if not is_formula(value):
+        raise ValueError(f"{name} must be a propositional formula")
+    return value
+
+
+def modus_ponens(left: Formula, right: Formula, conclusion: Formula) -> bool:
+    """Return whether ``conclusion`` follows from ``left`` and ``right`` by MP."""
+    return (
+        len(right) == 3 and right[0] == "impl" and right[1] == left and right[2] == conclusion
+    ) or (len(left) == 3 and left[0] == "impl" and left[1] == right and left[2] == conclusion)
+
+
+def check_derivation(basis: Sequence[Formula], steps: Sequence[Formula]) -> bool:
+    """Return whether every step is a premise or follows by modus ponens.
+
+    ``basis`` is the set of assumed formulas. ``steps`` is the ordered proof.
+    Each step must be a member of ``basis`` or follow by modus ponens from two
+    earlier steps.
+
+    Raises:
+        ValueError: If a basis entry or step is not a formula.
+    """
+    premises: set[Formula] = set()
+    for formula in basis:
+        premises.add(_require_formula(formula, "basis entry"))
+    lines: list[Formula] = []
+    for step in steps:
+        step = _require_formula(step, "step")
+        if step not in premises:
+            justified = any(
+                modus_ponens(lines[i], lines[j], step)
+                for i in range(len(lines))
+                for j in range(len(lines))
+            )
+            if not justified:
+                return False
+        lines.append(step)
+    return True
+
+
+@dataclass(frozen=True)
+class Derivation:
+    """A checked finite derivation of ``target`` from ``basis``.
+
+    Attributes:
+        basis: Assumed formulas.
+        steps: Ordered proof lines.
+        target: The formula being derived.
+    """
+
+    basis: tuple[Formula, ...]
+    steps: tuple[Formula, ...]
+    target: Formula
+
+    def __post_init__(self) -> None:
+        if not isinstance(self.basis, tuple) or not isinstance(self.steps, tuple):
+            raise ValueError("basis and steps must be tuples")
+        if not check_derivation(self.basis, self.steps):
+            raise ValueError("steps do not form a valid derivation")
+        if self.target not in self.steps:
+            raise ValueError("target must appear in the derivation")
+
+
+def derive(
+    basis: Sequence[Formula],
+    target: Formula,
+    max_steps: int = 64,
+) -> Derivation | None:
+    """Search for a bounded modus-ponens derivation of ``target``.
+
+    The search is a finite forward-chaining agent. It returns a checked
+    :class:`Derivation`, or ``None`` if the target is not reached within
+    ``max_steps`` lines. A returned derivation is verified by construction.
+
+    Args:
+        basis: Assumed formulas.
+        target: Formula to derive.
+        max_steps: Maximum number of proof lines, including the basis.
+
+    Raises:
+        ValueError: If the basis or target is invalid, or ``max_steps`` is
+            not a positive integer.
+    """
+    basis_tuple = tuple(basis)
+    if not basis_tuple:
+        raise ValueError("basis must not be empty")
+    for formula in basis_tuple:
+        _require_formula(formula, "basis entry")
+    target = _require_formula(target, "target")
+    max_steps = _index(max_steps, 1, "max_steps")
+
+    lines = list(basis_tuple)
+    known = set(basis_tuple)
+    if target in known:
+        return Derivation(basis_tuple, tuple(lines), target)
+
+    while len(lines) < max_steps:
+        added = False
+        for i in range(len(lines)):
+            for j in range(len(lines)):
+                right = lines[j]
+                if len(right) == 3 and right[0] == "impl" and right[1] == lines[i]:
+                    conclusion = _require_formula(right[2], "conclusion")
+                    if conclusion not in known:
+                        lines.append(conclusion)
+                        known.add(conclusion)
+                        added = True
+                        if conclusion == target:
+                            return Derivation(basis_tuple, tuple(lines), target)
+        if not added:
+            break
+    return None
+
+
+__all__ = [
+    "Derivation",
+    "FiniteAgent",
+    "agent_count",
+    "check_derivation",
+    "consistent_with",
+    "derive",
+    "hypothesis_count",
+    "is_formula",
+    "learn_hypothesis",
+    "modus_ponens",
+    "predict",
+    "prop_implication",
+    "prop_variable",
+    "truth_table",
+]
