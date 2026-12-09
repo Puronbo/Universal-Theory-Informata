@@ -23,6 +23,7 @@ from model.ai_math import (
     halving_mistake_bound,
     halving_run,
     hypothesis_count,
+    identification_samples,
     is_formula,
     learn_hypothesis,
     majority_prediction,
@@ -32,6 +33,7 @@ from model.ai_math import (
     program_count,
     prop_implication,
     prop_variable,
+    remaining_hypotheses,
     run_program,
     sample_complexity,
     truth_table,
@@ -614,6 +616,54 @@ def test_adversary_rejects_invalid_inputs() -> None:
         adversary_run(1, ((True, False),))
     with pytest.raises(ValueError, match="booleans"):
         adversary_run(1, ((0,),))  # type: ignore[arg-type]
+
+
+def test_identification_samples_is_the_input_count() -> None:
+    assert identification_samples(1) == 2
+    assert identification_samples(2) == 4
+    assert identification_samples(3) == 8
+    assert identification_samples(MAX_FEATURES) == 1 << MAX_FEATURES
+
+
+@pytest.mark.parametrize("n", [0, MAX_FEATURES + 1, True, 1.0])
+def test_identification_samples_rejects_invalid_features(n: object) -> None:
+    with pytest.raises(ValueError):
+        identification_samples(n)  # type: ignore[arg-type]
+
+
+def test_remaining_hypotheses_endpoints() -> None:
+    assert remaining_hypotheses(2, 0) == hypothesis_count(2)
+    assert remaining_hypotheses(2, 4) == 1
+    assert remaining_hypotheses(3, 8) == 1
+
+
+@pytest.mark.parametrize("n", [1, 2, 3])
+def test_remaining_hypotheses_matches_the_version_space(n: int) -> None:
+    inputs = [tuple(bool((row >> position) & 1) for position in range(n)) for row in range(1 << n)]
+    for index in range(hypothesis_count(n)):
+        target = truth_table(index, n)
+        for revealed in range(len(inputs) + 1):
+            samples = tuple(
+                (inputs[position], predict(target, inputs[position]))
+                for position in range(revealed)
+            )
+            assert len(version_space(n, samples)) == remaining_hypotheses(n, revealed)
+
+
+@pytest.mark.parametrize(
+    "call",
+    [
+        lambda: remaining_hypotheses(0, 0),
+        lambda: remaining_hypotheses(MAX_FEATURES + 1, 0),
+        lambda: remaining_hypotheses(2, 5),
+        lambda: remaining_hypotheses(2, -1),
+        lambda: remaining_hypotheses(2, True),
+        lambda: remaining_hypotheses(2, 1.0),
+    ],
+)
+def test_remaining_hypotheses_rejects_invalid_inputs(call: object) -> None:
+    with pytest.raises(ValueError):
+        call()  # type: ignore[operator]
 
 
 def test_formula_constructors() -> None:

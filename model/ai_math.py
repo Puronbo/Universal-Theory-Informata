@@ -543,6 +543,37 @@ def _query(query: Sequence[bool], n: int) -> tuple[bool, ...]:
     return inputs
 
 
+def identification_samples(n: int) -> int:
+    """Return the number of labeled examples that pin a truth table: ``2**n``.
+
+    The inputs on ``n`` features are the functions ``Fin n → Bool``, and there
+    are ``2**n`` of them. Revealing the label of every input fixes the table.
+
+    Raises:
+        ValueError: If ``n`` is outside ``1..MAX_FEATURES``.
+    """
+    n = _features(n)
+    return 1 << n
+
+
+def remaining_hypotheses(n: int, revealed: int) -> int:
+    """Return the tables consistent with ``revealed`` distinct labeled inputs.
+
+    Each distinct revealed input removes half of the surviving class, so the
+    count is ``2 ** (2**n - revealed)``. At ``revealed = 2**n`` it is 1.
+
+    Raises:
+        ValueError: If ``n`` is invalid or ``revealed`` is outside
+            ``0..2**n``.
+    """
+    n = _features(n)
+    revealed = _index(revealed, 0, "revealed")
+    total = 1 << n
+    if revealed > total:
+        raise ValueError(f"revealed must be at most {total}, got {revealed}")
+    return int(2 ** (total - revealed))
+
+
 def majority_prediction(
     hypotheses: Sequence[Sequence[bool]],
     inputs: Sequence[bool],
@@ -868,6 +899,7 @@ __all__ = [
     "halving_mistake_bound",
     "halving_run",
     "hypothesis_count",
+    "identification_samples",
     "is_formula",
     "learn_hypothesis",
     "majority_prediction",
@@ -877,6 +909,7 @@ __all__ = [
     "program_count",
     "prop_implication",
     "prop_variable",
+    "remaining_hypotheses",
     "run_program",
     "sample_complexity",
     "truth_table",

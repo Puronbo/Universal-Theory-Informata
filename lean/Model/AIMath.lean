@@ -43,6 +43,12 @@ theorem card_programs (k n : ℕ) :
 /-- A Boolean hypothesis on `n` features. -/
 abbrev Hypothesis (n : ℕ) := (Fin n → Bool) → Bool
 
+/-- The number of inputs on `n` Boolean features is `2^n`: one labeled sample
+per input identifies a truth table. -/
+theorem card_inputs (n : ℕ) : Fintype.card (Fin n → Bool) = 2 ^ n := by
+  rw [Fintype.card_fun]
+  simp
+
 /-- The number of Boolean hypotheses on `n` features is `2 ^ (2 ^ n)`. -/
 theorem card_hypotheses (n : ℕ) :
     Fintype.card (Hypothesis n) = 2 ^ (2 ^ n) := by

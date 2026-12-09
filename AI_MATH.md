@@ -169,6 +169,26 @@ truth-table class: when the adversary chooses the instances, it is reached.
 This is a statement about the chosen query sequence, not a claim that every
 learner fails on every sequence.
 
+### 3.5 Exactly \(2^n\) samples identify a table
+
+The version space also gives an exact sample count. There are \(2^n\) inputs,
+and revealing the label of one input removes exactly half of the consistent
+class. After \(m\) distinct revealed inputs, the number of survivors is
+
+\[
+2^{\,2^n-m},
+\]
+
+returned by `remaining_hypotheses(n, m)`. At \(m=2^n\) the count is 1, so
+`identification_samples(n)` samples — one per input — pin the table uniquely;
+with \(m<2^n\) at least two tables remain. The tests check this against
+`version_space` for every target on one, two, and three features.
+
+This is a different quantity from the mistake bound. Mistakes measure wrong
+predictions during a run; samples measure revealed labels. A cooperative
+teacher can identify the table with \(2^n\) labels, while the halving learner
+may need fewer than \(2^n\) mistakes and still not identify it.
+
 ## 4. Mathematics is a finite search whose output is checkable
 
 Fix a propositional language with variables and implication. A formula is a
@@ -213,6 +233,7 @@ The three sections share one shape:
 | Learner | truth table | search for consistency |
 | Halving learner | version space | majority vote and elimination |
 | Adversary | partial labeling | reveal the opposite label |
+| Identification | \(m\) labeled inputs | halve the class \(m\) times |
 | Proof | derivation list | modus-ponens closure |
 
 In each row the object is finite and the operation is a finite procedure. That
@@ -240,6 +261,8 @@ with different status labels.
   at least halves the truth-table class.
 - The bound is tight: a consistent adversary presenting all \(2^n\) inputs
   forces \(2^n\) mistakes.
+- Exactly \(2^n\) distinct labeled samples identify the truth table, and fewer
+  leave at least two candidates.
 - A propositional derivation is a finite list checked by a finite procedure.
 - Finding a derivation by modus-ponens closure is a finite search.
 - These are standard finite statements, implemented exactly.

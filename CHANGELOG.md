@@ -35,14 +35,15 @@ All notable changes to this project are documented here. The format follows
   interpreter, finite Boolean hypothesis classes searched for consistency,
   the exact version space and its disagreement limit, the finite-class union
   bound and its sample complexity, the halving mistake bound and its matching
-  adversary, and checked modus-ponens derivations found by bounded search, with
-  `AI_MATH.md` and a deterministic example. The identity claim itself is
-  labelled as interpretation.
+  adversary, the exact identification sample count, and checked modus-ponens
+  derivations found by bounded search, with `AI_MATH.md` and a deterministic
+  example. The identity claim itself is labelled as interpretation.
 - `lean/Model/AIMath.lean`: Lean mirror of the finite counts — agents
   (`card_agents`), programs (`card_programs`), Boolean hypotheses
   (`card_hypotheses`), associativity of composition (`compose_assoc`),
   soundness of modus ponens (`Formula.mp_sound`), the halving step
-  (`halving_card`), and truth-table extensionality (`hypothesis_ext`).
+  (`halving_card`), truth-table extensionality (`hypothesis_ext`), and the
+  input count (`card_inputs`).
 - `model/phenomena.py`: phenomenon → canvas-operation map, exported publicly.
 - `model/roots.py`: integer roots, including the `-1`-th root / `-1`-th power
   duality (`x^(1/e^(iπ)) = 1/x`).

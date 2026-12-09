@@ -321,7 +321,7 @@ identities, and the antithesis contrast (`involution_involutive`,
 `shannonEntropy_perm`, `shannonEntropy_reset`, `erasureLedger_total`, and
 `landauerEnergy_nonneg`; plus the finite function counts and composition
 laws in `Model.AIMath`: `card_agents`, `compose_assoc`, `card_programs`,
-`card_hypotheses`, `Formula.mp_sound`, `halving_card`, and
+`card_inputs`, `card_hypotheses`, `Formula.mp_sound`, `halving_card`, and
 `hypothesis_ext`). It contains no `sorry`, but it does **not** formalize the
 physical interpretation. `lake build` is part of CI.
 
