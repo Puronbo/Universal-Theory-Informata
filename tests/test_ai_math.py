@@ -8,6 +8,7 @@ from model.ai_math import (
     MAX_FEATURES,
     Derivation,
     FiniteAgent,
+    Instruction,
     agent_count,
     check_derivation,
     consistent_with,
@@ -20,6 +21,7 @@ from model.ai_math import (
     program_count,
     prop_implication,
     prop_variable,
+    run_program,
     truth_table,
 )
 
@@ -138,6 +140,82 @@ def test_program_count_counts_finite_strings() -> None:
     ],
 )
 def test_program_count_rejects_invalid_sizes(call: object) -> None:
+    with pytest.raises(ValueError):
+        call()  # type: ignore[operator]
+
+
+def test_stack_program_computes_an_affine_function() -> None:
+    program = (
+        Instruction("load"),
+        Instruction("push", 2),
+        Instruction("mul"),
+        Instruction("push", 1),
+        Instruction("add"),
+        Instruction("halt"),
+    )
+    assert run_program(program, 5) == 11
+    assert run_program(program, -3) == -5
+
+
+def test_stack_program_can_load_the_input_twice() -> None:
+    program = (
+        Instruction("load"),
+        Instruction("load"),
+        Instruction("mul"),
+        Instruction("halt"),
+    )
+    assert run_program(program, 7) == 49
+
+
+def test_stack_underflow_returns_none() -> None:
+    assert run_program((Instruction("add"), Instruction("halt")), 0) is None
+    assert run_program((Instruction("mul"),), 0) is None
+
+
+def test_missing_halt_returns_none() -> None:
+    assert run_program((Instruction("load"),), 5) is None
+    assert run_program((), 0) is None
+
+
+def test_step_budget_returns_none() -> None:
+    program = (Instruction("load"), Instruction("halt"))
+    assert run_program(program, 5, max_steps=1) is None
+
+
+def test_halt_with_an_empty_stack_returns_none() -> None:
+    assert run_program((Instruction("halt"),), 0) is None
+
+
+@pytest.mark.parametrize(
+    "build",
+    [
+        lambda: Instruction(1),  # type: ignore[arg-type]
+        lambda: Instruction("nop"),
+        lambda: Instruction("push"),
+        lambda: Instruction("push", True),
+        lambda: Instruction("push", 1.0),  # type: ignore[arg-type]
+        lambda: Instruction("load", 1),
+        lambda: Instruction("halt", 0),
+    ],
+)
+def test_instruction_rejects_invalid_definitions(build: object) -> None:
+    with pytest.raises(ValueError):
+        build()  # type: ignore[operator]
+
+
+@pytest.mark.parametrize(
+    "call",
+    [
+        lambda: run_program([Instruction("halt")], 0),  # type: ignore[arg-type]
+        lambda: run_program((("halt",),), 0),  # type: ignore[arg-type]
+        lambda: run_program((Instruction("halt"),), True),
+        lambda: run_program((Instruction("halt"),), 1.0),  # type: ignore[arg-type]
+        lambda: run_program((Instruction("halt"),), 0, max_steps=0),
+        lambda: run_program((Instruction("halt"),), 0, max_steps=True),
+        lambda: run_program((Instruction("halt"),), 0, max_steps=1.0),  # type: ignore[arg-type]
+    ],
+)
+def test_run_program_rejects_invalid_inputs(call: object) -> None:
     with pytest.raises(ValueError):
         call()  # type: ignore[operator]
 

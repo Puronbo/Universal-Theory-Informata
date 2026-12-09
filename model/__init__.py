@@ -57,6 +57,7 @@ Constants:
 from model.ai_math import (
     Derivation,
     FiniteAgent,
+    Instruction,
     agent_count,
     check_derivation,
     consistent_with,
@@ -69,6 +70,7 @@ from model.ai_math import (
     program_count,
     prop_implication,
     prop_variable,
+    run_program,
     truth_table,
 )
 from model.antithesis import (
@@ -509,6 +511,7 @@ __all__ = [
     # AI and math
     "Derivation",
     "FiniteAgent",
+    "Instruction",
     "agent_count",
     "check_derivation",
     "consistent_with",
@@ -521,6 +524,7 @@ __all__ = [
     "program_count",
     "prop_implication",
     "prop_variable",
+    "run_program",
     "truth_table",
     # Ternary
     "is_valid_state",

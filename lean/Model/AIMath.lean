@@ -49,4 +49,35 @@ theorem card_hypotheses (n : ℕ) :
   rw [Fintype.card_fun]
   simp
 
+/-- Propositional formulas over a string alphabet. -/
+inductive Formula where
+  | var : String → Formula
+  | impl : Formula → Formula → Formula
+deriving DecidableEq, Repr
+
+namespace Formula
+
+/-- Evaluation under a Boolean valuation. -/
+def eval (v : String → Bool) : Formula → Bool
+  | var s => v s
+  | impl a b => !eval v a || eval v b
+
+/-- Modus ponens: `c` follows from `a` and `b` when one is `a → c`. -/
+def ModusPonens (a b c : Formula) : Prop :=
+  b = impl a c ∨ a = impl b c
+
+/-- Modus ponens preserves truth under every valuation. -/
+theorem mp_sound {v : String → Bool} {a b c : Formula}
+    (ha : eval v a = true) (hb : eval v b = true) (h : ModusPonens a b c) :
+    eval v c = true := by
+  rcases h with h | h
+  · subst h
+    simp [eval, ha] at hb
+    exact hb
+  · subst h
+    simp [eval, hb] at ha
+    exact ha
+
+end Formula
+
 end Model

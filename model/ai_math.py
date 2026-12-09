@@ -18,7 +18,7 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 from dataclasses import dataclass
-from typing import TypeGuard
+from typing import TypeGuard, cast
 
 MAX_FEATURES = 4
 
@@ -146,6 +146,86 @@ def program_count(alphabet_size: int, length: int) -> int:
     alphabet_size = _index(alphabet_size, 1, "alphabet_size")
     length = _index(length, 0, "length")
     return int(alphabet_size**length)
+
+
+# Finite machines ------------------------------------------------------------
+
+_OPCODES = frozenset({"push", "load", "add", "mul", "halt"})
+
+
+@dataclass(frozen=True)
+class Instruction:
+    """One instruction of a tiny stack machine.
+
+    Attributes:
+        opcode: One of ``push``, ``load``, ``add``, ``mul``, ``halt``.
+        operand: The integer pushed by ``push``; ``None`` for other opcodes.
+    """
+
+    opcode: str
+    operand: int | None = None
+
+    def __post_init__(self) -> None:
+        if not isinstance(self.opcode, str):
+            raise ValueError("opcode must be a string")
+        if self.opcode not in _OPCODES:
+            raise ValueError(f"unknown opcode: {self.opcode!r}")
+        if self.opcode == "push":
+            if isinstance(self.operand, bool) or not isinstance(self.operand, int):
+                raise ValueError("push requires an integer operand")
+        elif self.operand is not None:
+            raise ValueError(f"opcode {self.opcode!r} does not take an operand")
+
+
+def run_program(
+    program: tuple[Instruction, ...],
+    input_value: int,
+    max_steps: int = 10_000,
+) -> int | None:
+    """Run a finite stack program on an integer input.
+
+    The machine is deterministic: each step reads one instruction and updates a
+    stack. ``halt`` returns the top of the stack. A missing ``halt``, a stack
+    underflow, an empty stack at ``halt``, or an exhausted step budget returns
+    ``None``.
+
+    Args:
+        program: Instruction sequence.
+        input_value: Integer pushed by ``load``.
+        max_steps: Maximum number of executed instructions.
+
+    Raises:
+        ValueError: If the program, input, or budget is invalid.
+    """
+    if not isinstance(program, tuple):
+        raise ValueError("program must be a tuple")
+    for instruction in program:
+        if not isinstance(instruction, Instruction):
+            raise ValueError("program entries must be instructions")
+    if isinstance(input_value, bool) or not isinstance(input_value, int):
+        raise ValueError("input must be an integer")
+    max_steps = _index(max_steps, 1, "max_steps")
+
+    stack: list[int] = []
+    counter = 0
+    steps = 0
+    while counter < len(program) and steps < max_steps:
+        instruction = program[counter]
+        if instruction.opcode == "push":
+            stack.append(cast(int, instruction.operand))
+        elif instruction.opcode == "load":
+            stack.append(input_value)
+        elif instruction.opcode in ("add", "mul"):
+            if len(stack) < 2:
+                return None
+            right = stack.pop()
+            left = stack.pop()
+            stack.append(left + right if instruction.opcode == "add" else left * right)
+        else:
+            return stack[-1] if stack else None
+        counter += 1
+        steps += 1
+    return None
 
 
 # Finite learners ------------------------------------------------------------
@@ -428,6 +508,7 @@ def derive(
 __all__ = [
     "Derivation",
     "FiniteAgent",
+    "Instruction",
     "agent_count",
     "check_derivation",
     "consistent_with",
@@ -440,5 +521,6 @@ __all__ = [
     "program_count",
     "prop_implication",
     "prop_variable",
+    "run_program",
     "truth_table",
 ]

@@ -5,8 +5,9 @@ Run from the repository root:
     python examples/ai_math.py
 
 The first block treats an agent as a finite function and counts the policies.
-The second block learns a Boolean function by finite search. The third block
-searches for a propositional derivation and checks it line by line.
+The second block runs a finite stack program. The third block learns a Boolean
+function by finite search. The fourth block searches for a propositional
+derivation and checks it line by line.
 """
 
 from __future__ import annotations
@@ -18,6 +19,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from model.ai_math import (
     FiniteAgent,
+    Instruction,
     agent_count,
     check_derivation,
     derive,
@@ -27,6 +29,7 @@ from model.ai_math import (
     program_count,
     prop_implication,
     prop_variable,
+    run_program,
 )
 
 
@@ -49,6 +52,19 @@ def main() -> None:
     print(f"flip(s0)      {flip.act('s0')}")
     print(f"flip o swap   {flip.compose(swap).act('s0')}")
     print(f"2-symbol programs of length 8: {program_count(2, 8)}")
+    print()
+
+    print("== a program runs on a finite stack machine ==")
+    program = (
+        Instruction("load"),
+        Instruction("push", 2),
+        Instruction("mul"),
+        Instruction("push", 1),
+        Instruction("add"),
+        Instruction("halt"),
+    )
+    print(f"program       {program}")
+    print(f"run(5)        {run_program(program, 5)}")
     print()
 
     print("== a learner searches a finite truth-table class ==")

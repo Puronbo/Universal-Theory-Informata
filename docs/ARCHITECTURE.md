@@ -320,9 +320,9 @@ identities, and the antithesis contrast (`involution_involutive`,
 `Model.Lattice` and the finite entropy ledger in `Model.InfoRecycling`:
 `shannonEntropy_perm`, `shannonEntropy_reset`, `erasureLedger_total`, and
 `landauerEnergy_nonneg`; plus the finite function counts and composition
-laws in `Model.AIMath`: `card_agents`, `compose_assoc`, `card_programs`, and
-`card_hypotheses`). It contains no `sorry`, but it does **not** formalize the
-physical interpretation. `lake build` is part of CI.
+laws in `Model.AIMath`: `card_agents`, `compose_assoc`, `card_programs`,
+`card_hypotheses`, and `Formula.mp_sound`). It contains no `sorry`, but it does
+**not** formalize the physical interpretation. `lake build` is part of CI.
 
 ## Known limitations
 
