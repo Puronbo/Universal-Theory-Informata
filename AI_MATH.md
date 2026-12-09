@@ -49,6 +49,17 @@ returns the count. When \(S=A\), two policies compose:
 function composition is associative. An agent is therefore a finite
 mathematical object with no hidden ingredient.
 
+A program is another finite function. Over an alphabet of \(k\) symbols, the
+programs of length \(n\) are the functions
+
+\[
+\{1,\dots,n\}\to\{1,\dots,k\},
+\]
+
+so there are \(k^n\) of them. `program_count(k, n)` returns that number, with
+the empty program counted once. A program is a finite string, and a fixed
+interpreter is a finite procedure on such strings.
+
 ## 3. Learning is a finite search
 
 A Boolean hypothesis on \(n\) features is a function
@@ -118,6 +129,7 @@ The three sections share one shape:
 | Setting | Finite object | Finite operation |
 |---|---|---|
 | Agent | policy \(S\to A\) | composition |
+| Program | string \(\{1,\dots,n\}\to\{1,\dots,k\}\) | interpretation |
 | Learner | truth table | search for consistency |
 | Proof | derivation list | modus-ponens closure |
 
@@ -132,6 +144,8 @@ with different status labels.
 
 - A deterministic agent on finite sets is a finite function, and there are
   \(|A|^{|S|}\) of them.
+- A program of length \(n\) over \(k\) symbols is a finite string, and there
+  are \(k^n\) of them.
 - A Boolean hypothesis on \(n\) features is a truth table, and there are
   \(2^{2^n}\) of them.
 - Learning a consistent hypothesis is a finite search over that class.

@@ -16,3 +16,4 @@ import Model.MathlibTest
 import Model.Antithesis
 import Model.Lattice
 import Model.InfoRecycling
+import Model.AIMath

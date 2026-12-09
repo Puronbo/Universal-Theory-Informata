@@ -17,6 +17,7 @@ from model.ai_math import (
     learn_hypothesis,
     modus_ponens,
     predict,
+    program_count,
     prop_implication,
     prop_variable,
     truth_table,
@@ -113,6 +114,30 @@ def test_agent_count_counts_policies() -> None:
     ],
 )
 def test_agent_count_rejects_invalid_sizes(call: object) -> None:
+    with pytest.raises(ValueError):
+        call()  # type: ignore[operator]
+
+
+def test_program_count_counts_finite_strings() -> None:
+    assert program_count(1, 0) == 1
+    assert program_count(2, 0) == 1
+    assert program_count(2, 8) == 256
+    assert program_count(4, 3) == 64
+
+
+@pytest.mark.parametrize(
+    "call",
+    [
+        lambda: program_count(0, 1),
+        lambda: program_count(-1, 1),
+        lambda: program_count(True, 1),
+        lambda: program_count(1.0, 1),
+        lambda: program_count(2, -1),
+        lambda: program_count(2, True),
+        lambda: program_count(2, 1.0),
+    ],
+)
+def test_program_count_rejects_invalid_sizes(call: object) -> None:
     with pytest.raises(ValueError):
         call()  # type: ignore[operator]
 

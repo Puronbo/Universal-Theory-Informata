@@ -24,6 +24,7 @@ from model.ai_math import (
     hypothesis_count,
     learn_hypothesis,
     predict,
+    program_count,
     prop_implication,
     prop_variable,
 )
@@ -47,6 +48,7 @@ def main() -> None:
     print(f"policies      {agent_count(len(states), len(states))}")
     print(f"flip(s0)      {flip.act('s0')}")
     print(f"flip o swap   {flip.compose(swap).act('s0')}")
+    print(f"2-symbol programs of length 8: {program_count(2, 8)}")
     print()
 
     print("== a learner searches a finite truth-table class ==")

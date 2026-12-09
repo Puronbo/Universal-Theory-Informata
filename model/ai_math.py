@@ -132,6 +132,22 @@ def agent_count(n_states: int, n_actions: int) -> int:
     return int(n_actions**n_states)
 
 
+def program_count(alphabet_size: int, length: int) -> int:
+    """Return the number of programs of ``length`` symbols over an alphabet.
+
+    A program is a finite string, hence a function from positions to symbols.
+    There are ``alphabet_size ** length`` such strings; the empty program is
+    counted once.
+
+    Raises:
+        ValueError: If ``alphabet_size`` is not positive or ``length`` is
+            negative or not an integer.
+    """
+    alphabet_size = _index(alphabet_size, 1, "alphabet_size")
+    length = _index(length, 0, "length")
+    return int(alphabet_size**length)
+
+
 # Finite learners ------------------------------------------------------------
 
 
@@ -421,6 +437,7 @@ __all__ = [
     "learn_hypothesis",
     "modus_ponens",
     "predict",
+    "program_count",
     "prop_implication",
     "prop_variable",
     "truth_table",

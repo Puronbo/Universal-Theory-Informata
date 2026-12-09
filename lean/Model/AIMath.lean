@@ -1,0 +1,52 @@
+module
+
+import Mathlib
+
+/-!
+# AI and math: finite functions and finite counts
+
+This file records the checkable finite statements behind `model/ai_math.py`
+and `AI_MATH.md`:
+
+* an agent is a function `α → β`, so there are `|β| ^ |α|` of them;
+* endomorphism composition is associative;
+* a program of length `n` over `k` symbols is a function `Fin n → Fin k`;
+* a Boolean hypothesis on `n` features is a function `(Fin n → Bool) → Bool`.
+
+The identity of "AI" and "mathematics" is an interpretation, not a formal
+claim.
+-/
+
+namespace Model
+
+open BigOperators
+
+/-- The number of deterministic agents from `α` to `β`. -/
+theorem card_agents {α β : Type*} [DecidableEq α] [Fintype α] [Fintype β] :
+    Fintype.card (α → β) = Fintype.card β ^ Fintype.card α :=
+  Fintype.card_fun
+
+/-- Composition of endomorphisms is associative. -/
+theorem compose_assoc {α : Type*} (f g h : α → α) :
+    (f ∘ g) ∘ h = f ∘ (g ∘ h) :=
+  rfl
+
+/-- A program of length `n` over `k` symbols. -/
+abbrev Program (k n : ℕ) := Fin n → Fin k
+
+/-- The number of programs of length `n` over `k` symbols is `k ^ n`. -/
+theorem card_programs (k n : ℕ) :
+    Fintype.card (Program k n) = k ^ n := by
+  rw [Fintype.card_fun]
+  simp
+
+/-- A Boolean hypothesis on `n` features. -/
+abbrev Hypothesis (n : ℕ) := (Fin n → Bool) → Bool
+
+/-- The number of Boolean hypotheses on `n` features is `2 ^ (2 ^ n)`. -/
+theorem card_hypotheses (n : ℕ) :
+    Fintype.card (Hypothesis n) = 2 ^ (2 ^ n) := by
+  rw [Fintype.card_fun]
+  simp
+
+end Model
