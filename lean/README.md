@@ -23,7 +23,10 @@ lake build
 - `Model/AIMath.lean` - finite function counts: agents, programs, inputs,
   partial labelings, and Boolean hypotheses, associativity of composition,
   soundness of modus ponens, the extensivity and monotonicity of a step
-  (`subset_step`, `step_mono`), the halving step (`halving_card`), and
-  truth-table extensionality (`hypothesis_ext`).
+  (`subset_step`, `step_mono`), the halving step (`halving_card`),
+  truth-table extensionality (`hypothesis_ext`), and finite game trees:
+  the value bounds (`le_value_max_of_mem`, `value_min_le_of_mem`), the
+  constant value of a full tree (`value_full`), and its node and leaf
+  counts (`nodeCount_full`, `leafCount_full`).
 - `Model.lean` — library root imports.
 - `Main.lean` — executable entry point.

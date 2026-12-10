@@ -2,9 +2,10 @@
 
 > **Source:** the instruction "AI is math and math is AI" (2026-12-09).
 > **Status:** the slogan is split into one exact finite core and one
-> interpretive stance. Finite agents, finite hypothesis classes, and finite
-> proof search are ordinary mathematical objects; calling that shared structure
-> "AI" or "mathematics" is a choice of vocabulary, not a proved identity.
+> interpretive stance. Finite agents, finite hypothesis classes, finite proof
+> search, and finite game trees are ordinary mathematical objects; calling that
+> shared structure "AI" or "mathematics" is a choice of vocabulary, not a proved
+> identity.
 
 ## 1. The claim, split in two
 
@@ -13,8 +14,9 @@ The sentence can be read in two ways.
 1. **Exact reading.** A deterministic agent with finitely many states and
    actions is a function on finite sets. A finite learner searches a finite
    class of such functions. A proof is a finite sequence checked by a finite
-   procedure, and finding one is a finite search. These are mathematical
-   statements about finite objects.
+   procedure, and finding one is a finite search. A finite game tree is valued
+   by structural recursion, and its pure strategies are a finite product. These
+   are mathematical statements about finite objects.
 2. **Interpretive reading.** "AI" and "mathematics" name the same activity of
    finite symbol manipulation. This is a stance about vocabulary and emphasis,
    not a theorem that the two words are synonyms in every context.
@@ -262,9 +264,56 @@ check the negative case: `A` is a subformula of `A→B` but is not derivable fro
 `A→B` alone. The proof-side search space is thus the same kind of object as the
 learner's finite class — a finite universe with a least fixed point.
 
-## 5. The shared core and the limit
+## 5. Planning is a finite backward induction
 
-The three sections share one shape:
+A finite two-player game with perfect information is a tree: a leaf carries an
+integer payoff to Max, and an internal node is tagged Max or Min and has a
+nonempty finite list of children. `game_leaf`, `max_node`, and `min_node`
+construct these trees.
+
+The value of the game is defined by structural recursion:
+
+\[
+V(\text{leaf}(p))=p,\qquad
+V(\text{Max}(c_1,\dots,c_k))=\max_i V(c_i),\qquad
+V(\text{Min}(c_1,\dots,c_k))=\min_i V(c_i).
+\]
+
+`minimax(game)` computes this backward induction, and `optimal_move(game)`
+returns the first child index that attains it. Both are total functions on the
+finite inductive type of trees.
+
+A pure strategy for Max chooses one child at every Max node, and similarly for
+Min. The number of such strategies is the product of the branching factors at
+that player's nodes, returned by `max_strategy_count` and
+`min_strategy_count`. `strategy_value(game)` enumerates every pair of pure
+strategies, resolves the play, and returns
+
+\[
+\max_{\sigma}\min_{\tau}\ \text{payoff}(\sigma,\tau).
+\]
+
+The standard perfect-information theorem says this equals `minimax(game)`; the
+tests check the equality exhaustively on small trees rather than proving the
+general theorem here.
+
+Counting is exact. A full binary tree of depth \(d\) has \(2^d\) leaves and
+\(2^{d+1}-1\) nodes, and `full_binary_tree(d)` builds one. The tests compare
+`game_node_count` and `game_leaf_count` with those formulas for \(d\le 4\);
+Lean proves the same two identities for all \(d\).
+
+Planning also has a negative lesson. In the tree with a Max root whose children
+are the leaf \(10\) and a Min node over \(0\) and \(100\), the largest leaf is
+\(100\) but the value is \(10\). The value is not the largest leaf; it is the
+payoff under optimal play.
+
+The model is deliberately narrow: no chance nodes, no simultaneous moves, no
+mixed strategies, no infinite horizons, and integer payoffs only. Those
+extensions need extra structure and are not claimed here.
+
+## 6. The shared core and the limit
+
+The sections share one shape:
 
 | Setting | Finite object | Finite operation |
 |---|---|---|
@@ -277,6 +326,8 @@ The three sections share one shape:
 | Learner state | partial labeling | filter by one label |
 | Proof | derivation list | modus-ponens closure |
 | Proof universe | subformula set | least fixed point |
+| Planner | game tree | backward induction |
+| Strategy | pure strategy | max-min over a finite product |
 
 In each row the object is finite and the operation is a finite procedure. That
 is the checkable sense in which AI and mathematics meet. The further sentence
@@ -285,7 +336,7 @@ claim that a program is conscious, that mathematics has intentions, or that
 every mathematical activity is literally a search. Those are different claims
 with different status labels.
 
-## 6. What is claimed
+## 7. What is claimed
 
 - A deterministic agent on finite sets is a finite function, and there are
   \(|A|^{|S|}\) of them.
@@ -311,9 +362,15 @@ with different status labels.
 - Finding a derivation by modus-ponens closure is a finite search.
 - The modus-ponens closure stays inside the finite subformula universe, and
   `derive` finds exactly its members within that universe's budget.
+- A finite game tree has finitely many nodes, leaves, and pure strategies.
+- Backward induction is total on finite trees, and `optimal_move` attains its
+  value.
+- A full binary tree of depth \(d\) has \(2^{d+1}-1\) nodes and \(2^d\) leaves.
+- On the tested small trees, max-min over pure strategies equals the
+  backward-induction value.
 - These are standard finite statements, implemented exactly.
 
-## 7. What is not claimed
+## 8. What is not claimed
 
 - That "AI" and "mathematics" are synonyms in every context. The identity is a
   stance about a shared finite core.
@@ -324,9 +381,15 @@ with different status labels.
   with samples is not a guarantee about unseen inputs.
 - That the counting formulas say anything about computational cost or
   tractability. They count objects, not steps.
+- That the game model covers chance, simultaneous moves, mixed strategies, or
+  infinite horizons. It covers finite deterministic perfect-information trees
+  with integer payoffs.
+- That `strategy_value = minimax` is proved in Lean for every finite game. The
+  module checks it exhaustively on small trees; the general statement is the
+  standard perfect-information theorem.
 - That this settles the philosophy of mathematics or the philosophy of mind.
 
-## 8. References
+## 9. References
 
 - Turing, A. M. (1936). "On Computable Numbers, with an Application to the
   Entscheidungsproblem." *Proceedings of the London Mathematical Society* 42,
@@ -337,5 +400,11 @@ with different status labels.
   Association of America. (Propositional derivations and modus ponens.)
 - Mitchell, T. M. (1997). *Machine Learning*. McGraw-Hill. (Finite hypothesis
   classes and version spaces.)
+- Zermelo, E. (1913). "Über eine Anwendung der Mengenlehre auf die Theorie des
+  Schachspiels." *Proceedings of the Fifth International Congress of
+  Mathematicians* 2, 501–504. (Backward induction in finite games.)
+- Kuhn, H. W. (1953). "Extensive Games and the Problem of Information." In
+  *Contributions to the Theory of Games* II, 193–216. (Perfect-information
+  games and pure strategies.)
 - `model/ai_math.py`, `tests/test_ai_math.py`, and `examples/ai_math.py` for the
   executable form.

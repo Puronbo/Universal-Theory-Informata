@@ -6,7 +6,8 @@ part that is a stance:
 - **Exact part.** A deterministic agent with finitely many states and actions is
   a finite function. A finite learner searches a finite class of functions. A
   proof is a finite sequence checked by a finite procedure, and finding one is a
-  finite search. All three are finite mathematical objects.
+  finite search. A finite game tree is valued by structural recursion, and its
+  pure strategies form a finite product. All are finite mathematical objects.
 - **Interpretive part.** Calling that shared structure "AI" or "mathematics" is
   a choice of vocabulary. Nothing here claims that a program understands, that
   mathematics is conscious, or that the two words are synonyms in every sense.
@@ -1009,10 +1010,295 @@ def derive(
     return None
 
 
+# Finite game planning ------------------------------------------------------
+
+Game = int | tuple[str, tuple["Game", ...]]
+
+MAX_GAME_DEPTH = 12
+MAX_STRATEGY_PAIRS = 100_000
+
+Path = tuple[int, ...]
+
+
+def game_leaf(payoff: int) -> Game:
+    """Return a terminal game with the integer ``payoff`` for Max.
+
+    Raises:
+        ValueError: If ``payoff`` is not an integer.
+    """
+    if isinstance(payoff, bool) or not isinstance(payoff, int):
+        raise ValueError("payoff must be an integer")
+    return payoff
+
+
+def _game_node(tag: str, children: Sequence[Game]) -> Game:
+    """Return the node ``tag`` with nonempty ``children``.
+
+    Raises:
+        ValueError: If ``children`` is not a nonempty sequence of games.
+    """
+    if not isinstance(children, Sequence) or isinstance(children, (str, bytes)):
+        raise ValueError("children must be a sequence of games")
+    kids = tuple(children)
+    if not kids:
+        raise ValueError("a game node must have at least one child")
+    for child in kids:
+        _require_game(child, "child")
+    return (tag, kids)
+
+
+def max_node(children: Sequence[Game]) -> Game:
+    """Return a node at which Max chooses one child.
+
+    Raises:
+        ValueError: If ``children`` is not a nonempty sequence of games.
+    """
+    return _game_node("max", children)
+
+
+def min_node(children: Sequence[Game]) -> Game:
+    """Return a node at which Min chooses one child.
+
+    Raises:
+        ValueError: If ``children`` is not a nonempty sequence of games.
+    """
+    return _game_node("min", children)
+
+
+def is_game(value: object) -> TypeGuard[Game]:
+    """Return whether ``value`` is a finite game tree."""
+    if isinstance(value, bool):
+        return False
+    if isinstance(value, int):
+        return True
+    if not isinstance(value, tuple) or len(value) != 2:
+        return False
+    tag, children = value
+    if tag not in ("max", "min"):
+        return False
+    if not isinstance(children, tuple) or not children:
+        return False
+    return all(is_game(child) for child in children)
+
+
+def _require_game(value: object, name: str) -> Game:
+    """Return ``value`` after checking that it is a finite game tree."""
+    if not is_game(value):
+        raise ValueError(f"{name} must be a finite game tree")
+    return value
+
+
+def minimax(game: Game) -> int:
+    """Return the backward-induction value of ``game``.
+
+    Max nodes take the largest child value and Min nodes the smallest, so the
+    computation is structural recursion on a finite tree.
+
+    Raises:
+        ValueError: If ``game`` is not a finite game tree.
+    """
+    game = _require_game(game, "game")
+    if isinstance(game, int):
+        return game
+    tag, children = game
+    values = [minimax(child) for child in children]
+    return max(values) if tag == "max" else min(values)
+
+
+def optimal_move(game: Game) -> int | None:
+    """Return the first child index that attains :func:`minimax`.
+
+    ``None`` is returned at a leaf, where there is no move to make. Ties are
+    broken by the smallest index.
+
+    Raises:
+        ValueError: If ``game`` is not a finite game tree.
+    """
+    game = _require_game(game, "game")
+    if isinstance(game, int):
+        return None
+    tag, children = game
+    values = [minimax(child) for child in children]
+    best = max(values) if tag == "max" else min(values)
+    return values.index(best)
+
+
+def leaf_payoffs(game: Game) -> tuple[int, ...]:
+    """Return the payoffs of the leaves in left-to-right order.
+
+    Raises:
+        ValueError: If ``game`` is not a finite game tree.
+    """
+    game = _require_game(game, "game")
+    if isinstance(game, int):
+        return (game,)
+    _, children = game
+    payoffs: list[int] = []
+    for child in children:
+        payoffs.extend(leaf_payoffs(child))
+    return tuple(payoffs)
+
+
+def game_depth(game: Game) -> int:
+    """Return the number of edges on the longest root-to-leaf path.
+
+    Raises:
+        ValueError: If ``game`` is not a finite game tree.
+    """
+    game = _require_game(game, "game")
+    if isinstance(game, int):
+        return 0
+    _, children = game
+    return 1 + max(game_depth(child) for child in children)
+
+
+def game_node_count(game: Game) -> int:
+    """Return the number of nodes, counting leaves.
+
+    Raises:
+        ValueError: If ``game`` is not a finite game tree.
+    """
+    game = _require_game(game, "game")
+    if isinstance(game, int):
+        return 1
+    _, children = game
+    return 1 + sum(game_node_count(child) for child in children)
+
+
+def game_leaf_count(game: Game) -> int:
+    """Return the number of leaves.
+
+    Raises:
+        ValueError: If ``game`` is not a finite game tree.
+    """
+    game = _require_game(game, "game")
+    if isinstance(game, int):
+        return 1
+    _, children = game
+    return sum(game_leaf_count(child) for child in children)
+
+
+def max_strategy_count(game: Game) -> int:
+    """Return the number of pure strategies for Max.
+
+    A strategy chooses one child at every Max node, so the count is the product
+    of the branching factors of those nodes.
+
+    Raises:
+        ValueError: If ``game`` is not a finite game tree.
+    """
+    game = _require_game(game, "game")
+    if isinstance(game, int):
+        return 1
+    tag, children = game
+    product = 1
+    for child in children:
+        product *= max_strategy_count(child)
+    if tag == "max":
+        product *= len(children)
+    return product
+
+
+def min_strategy_count(game: Game) -> int:
+    """Return the number of pure strategies for Min.
+
+    Raises:
+        ValueError: If ``game`` is not a finite game tree.
+    """
+    game = _require_game(game, "game")
+    if isinstance(game, int):
+        return 1
+    tag, children = game
+    product = 1
+    for child in children:
+        product *= min_strategy_count(child)
+    if tag == "min":
+        product *= len(children)
+    return product
+
+
+def _decision_nodes(game: Game, tag: str, path: Path = ()) -> list[tuple[Path, int]]:
+    """Return ``(path, width)`` for every node of ``tag`` in preorder."""
+    if isinstance(game, int):
+        return []
+    node_tag, children = game
+    found: list[tuple[Path, int]] = []
+    if node_tag == tag:
+        found.append((path, len(children)))
+    for index, child in enumerate(children):
+        found.extend(_decision_nodes(child, tag, path + (index,)))
+    return found
+
+
+def _strategies(nodes: Sequence[tuple[Path, int]]) -> tuple[dict[Path, int], ...]:
+    """Return every move table over ``nodes``."""
+    if not nodes:
+        return ({},)
+    (path, width), rest = nodes[0], tuple(nodes[1:])
+    tails = _strategies(rest)
+    return tuple({path: choice, **tail} for choice in range(width) for tail in tails)
+
+
+def _play(game: Game, max_moves: dict[Path, int], min_moves: dict[Path, int]) -> int:
+    """Return the payoff reached when both strategies are followed."""
+    path: Path = ()
+    while not isinstance(game, int):
+        _, children = game
+        moves = max_moves if path in max_moves else min_moves
+        index = moves[path]
+        game = children[index]
+        path += (index,)
+    return game
+
+
+def strategy_value(game: Game) -> int:
+    """Return ``max`` over Max strategies of ``min`` over Min strategies.
+
+    This is a brute-force cross-check of :func:`minimax` on small trees: it
+    enumerates every pure strategy pair and resolves the play. The standard
+    perfect-information theorem says the two values agree; the tests check that
+    on finite examples rather than proving the theorem here.
+
+    Raises:
+        ValueError: If ``game`` is not a finite game tree, or the strategy
+            product exceeds ``MAX_STRATEGY_PAIRS``.
+    """
+    game = _require_game(game, "game")
+    pairs = max_strategy_count(game) * min_strategy_count(game)
+    if pairs > MAX_STRATEGY_PAIRS:
+        raise ValueError(
+            f"strategy enumeration needs {pairs} pairs, " f"above the limit of {MAX_STRATEGY_PAIRS}"
+        )
+    min_strategies = _strategies(_decision_nodes(game, "min"))
+    return max(
+        min(_play(game, max_moves, min_moves) for min_moves in min_strategies)
+        for max_moves in _strategies(_decision_nodes(game, "max"))
+    )
+
+
+def full_binary_tree(depth: int, payoff: int = 0) -> Game:
+    """Return a full binary tree of Max nodes with every leaf at ``payoff``.
+
+    The tree has ``2 ** depth`` leaves and ``2 ** (depth + 1) - 1`` nodes.
+
+    Raises:
+        ValueError: If ``depth`` is not an integer in ``[0, MAX_GAME_DEPTH]``
+            or ``payoff`` is not an integer.
+    """
+    depth = _index(depth, 0, "depth")
+    if depth > MAX_GAME_DEPTH:
+        raise ValueError(f"depth must be at most {MAX_GAME_DEPTH}, got {depth}")
+    game = game_leaf(payoff)
+    for _ in range(depth):
+        game = max_node((game, game))
+    return game
+
+
 __all__ = [
     "AdversaryRun",
     "Derivation",
     "FiniteAgent",
+    "Game",
     "HalvingRun",
     "Instruction",
     "adversary_run",
@@ -1024,6 +1310,11 @@ __all__ = [
     "derive",
     "filter_space",
     "formula_universe",
+    "full_binary_tree",
+    "game_depth",
+    "game_leaf",
+    "game_leaf_count",
+    "game_node_count",
     "generalization_bound",
     "halving_mistake_bound",
     "halving_run",
@@ -1031,9 +1322,17 @@ __all__ = [
     "identification_samples",
     "is_closed",
     "is_formula",
+    "is_game",
     "learn_hypothesis",
+    "leaf_payoffs",
     "majority_prediction",
+    "max_node",
+    "max_strategy_count",
+    "min_node",
+    "min_strategy_count",
+    "minimax",
     "modus_ponens",
+    "optimal_move",
     "predict",
     "predictions_at",
     "program_count",
@@ -1043,6 +1342,7 @@ __all__ = [
     "remaining_hypotheses",
     "run_program",
     "sample_complexity",
+    "strategy_value",
     "subformulas",
     "truth_table",
     "unanimous_prediction",

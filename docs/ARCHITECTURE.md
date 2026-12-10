@@ -67,7 +67,7 @@ Matplotlib in `plotting` (lazy, inside functions).
 | `phase.py` | Complex phase, observable intensity, wavelength/wavenumber | **grounded** (standard complex arithmetic) |
 | `pi_intersection.py` | Archimedes' nested rational intervals whose intersection is `{pi}` | **grounded** (exact rational enclosures) |
 | `info_recycling.py` | Permutation invariance, reset accounting, Landauer bound, mutual information | **grounded** (standard finite information theory; the death reading is interpretation) |
-| `ai_math.py` | Finite agents, finite truth-table learning, checked propositional derivations | **grounded** (standard finite functions and proof checking; the identity slogan is interpretation) |
+| `ai_math.py` | Finite agents, finite truth-table learning, checked propositional derivations, and finite game planning | **grounded** (standard finite functions and proof checking; the identity slogan is interpretation) |
 | `superoperator.py` | Liouvillian, commutant zero modes, resolvent, truncated oscillator | **grounded** (standard linear algebra) |
 | `symmetry_breaking.py` | Double-well potential, minima, curvature, toy vev | **toy** (classical mechanism) |
 | `spacebar.py` | Candidate parameters of the press: proper time, phase, ticks, mass shell | **grounded** (standard kinematics) |
@@ -281,9 +281,11 @@ deterministic agent is a function from a finite state set to a finite action
 set, so there are \(|A|^{|S|}\) of them. A Boolean hypothesis on \(n\) features
 is a truth table, so there are \(2^{2^n}\), and learning is a finite search for
 a consistent table. A propositional derivation is a finite list checked line by
-line, and `derive` finds one by bounded modus-ponens closure. The shared shape
-is finite; the identity of the two words is an interpretation, not a theorem.
-The details and the limits are in `AI_MATH.md`.
+line, and `derive` finds one by bounded modus-ponens closure. A finite
+perfect-information game tree is valued by structural recursion, and its pure
+strategies form a finite product. The shared shape is finite; the identity of
+the two words is an interpretation, not a theorem. The details and the limits
+are in `AI_MATH.md`.
 
 ## Dependencies
 
@@ -323,8 +325,10 @@ identities, and the antithesis contrast (`involution_involutive`,
 laws in `Model.AIMath`: `card_agents`, `compose_assoc`, `card_programs`,
 `card_inputs`, `card_partial_labelings`, `card_hypotheses`,
 `Formula.mp_sound`, `Formula.subset_step`, `Formula.step_mono`,
-`halving_card`, and `hypothesis_ext`). It contains no `sorry`, but it does
-**not** formalize the physical interpretation. `lake build` is part of CI.
+`halving_card`, `hypothesis_ext`, `Game.le_value_max_of_mem`,
+`Game.value_min_le_of_mem`, `Game.value_full`, `Game.nodeCount_full`, and
+`Game.leafCount_full`). It contains no `sorry`, but it does **not** formalize
+the physical interpretation. `lake build` is part of CI.
 
 ## Known limitations
 

@@ -9,9 +9,12 @@ import pytest
 
 from model.ai_math import (
     MAX_FEATURES,
+    MAX_GAME_DEPTH,
+    MAX_STRATEGY_PAIRS,
     AdversaryRun,
     Derivation,
     FiniteAgent,
+    Game,
     HalvingRun,
     Instruction,
     adversary_run,
@@ -23,6 +26,11 @@ from model.ai_math import (
     derive,
     filter_space,
     formula_universe,
+    full_binary_tree,
+    game_depth,
+    game_leaf,
+    game_leaf_count,
+    game_node_count,
     generalization_bound,
     halving_mistake_bound,
     halving_run,
@@ -30,9 +38,17 @@ from model.ai_math import (
     identification_samples,
     is_closed,
     is_formula,
+    is_game,
+    leaf_payoffs,
     learn_hypothesis,
     majority_prediction,
+    max_node,
+    max_strategy_count,
+    min_node,
+    min_strategy_count,
+    minimax,
     modus_ponens,
+    optimal_move,
     predict,
     predictions_at,
     program_count,
@@ -42,6 +58,7 @@ from model.ai_math import (
     remaining_hypotheses,
     run_program,
     sample_complexity,
+    strategy_value,
     subformulas,
     truth_table,
     unanimous_prediction,
@@ -895,3 +912,209 @@ def test_derive_leaves_underivable_subformulas_alone() -> None:
 def test_proof_closure_rejects_invalid_inputs(call: object) -> None:
     with pytest.raises(ValueError):
         call()  # type: ignore[operator]
+
+
+# Finite game planning -------------------------------------------------------
+
+
+def sample_game() -> Game:
+    """Max chooses a certain 3 or a Min subtree whose best value is 2."""
+    return max_node((game_leaf(3), min_node((game_leaf(5), game_leaf(2)))))
+
+
+def trap_game() -> Game:
+    """The largest leaf is 100, but Max's value is only 10."""
+    return max_node((game_leaf(10), min_node((game_leaf(0), game_leaf(100)))))
+
+
+def nested_game() -> Game:
+    """A three-ply tree with both players moving at two levels."""
+    return max_node(
+        (
+            min_node((game_leaf(1), game_leaf(8))),
+            min_node((max_node((game_leaf(6), game_leaf(2))),)),
+        )
+    )
+
+
+def test_game_leaf_is_an_integer_terminal() -> None:
+    assert game_leaf(7) == 7
+    assert minimax(game_leaf(7)) == 7
+    assert optimal_move(game_leaf(7)) is None
+    assert leaf_payoffs(game_leaf(7)) == (7,)
+    assert game_depth(game_leaf(7)) == 0
+    assert game_node_count(game_leaf(7)) == 1
+    assert game_leaf_count(game_leaf(7)) == 1
+    assert max_strategy_count(game_leaf(7)) == 1
+    assert min_strategy_count(game_leaf(7)) == 1
+    assert strategy_value(game_leaf(7)) == 7
+
+
+def test_minimax_alternates_max_and_min() -> None:
+    assert minimax(sample_game()) == 3
+    assert minimax(trap_game()) == 10
+    assert minimax(nested_game()) == 6
+
+
+def test_minimax_handles_negative_payoffs() -> None:
+    assert minimax(max_node((-5, -2))) == -2
+    assert minimax(min_node((-5, -2))) == -5
+
+
+def test_optimal_move_returns_the_first_best_child() -> None:
+    assert optimal_move(sample_game()) == 0
+    assert optimal_move(trap_game()) == 0
+    assert optimal_move(nested_game()) == 1
+    assert optimal_move(max_node((2, 2, 1))) == 0
+    assert optimal_move(min_node((3, 1, 2))) == 1
+    assert optimal_move(min_node((2, 2, 3))) == 0
+
+
+def test_optimal_move_attains_the_value() -> None:
+    for game in (sample_game(), trap_game(), nested_game()):
+        move = optimal_move(game)
+        assert move is not None
+        assert isinstance(game, tuple)
+        assert minimax(game[1][move]) == minimax(game)
+
+
+def test_the_value_need_not_be_any_leaf_payoff_extreme() -> None:
+    assert max(leaf_payoffs(trap_game())) == 100
+    assert min(leaf_payoffs(trap_game())) == 0
+    assert minimax(trap_game()) == 10
+
+
+def test_leaf_payoffs_are_in_left_to_right_order() -> None:
+    assert leaf_payoffs(sample_game()) == (3, 5, 2)
+    assert leaf_payoffs(nested_game()) == (1, 8, 6, 2)
+
+
+def test_depth_and_counts_on_hand_built_trees() -> None:
+    assert game_depth(sample_game()) == 2
+    assert game_node_count(sample_game()) == 5
+    assert game_leaf_count(sample_game()) == 3
+    assert game_depth(nested_game()) == 3
+    assert game_node_count(nested_game()) == 8
+    assert game_leaf_count(nested_game()) == 4
+
+
+def test_strategy_counts_multiply_over_every_decision_node() -> None:
+    assert max_strategy_count(sample_game()) == 2
+    assert min_strategy_count(sample_game()) == 2
+    assert max_strategy_count(nested_game()) == 4
+    assert min_strategy_count(nested_game()) == 2
+    assert max_strategy_count(min_node((1, 2))) == 1
+    assert min_strategy_count(max_node((1, 2))) == 1
+
+
+def test_strategy_value_matches_minimax_on_small_trees() -> None:
+    for game in (sample_game(), trap_game(), nested_game()):
+        assert strategy_value(game) == minimax(game)
+
+
+def test_min_only_tree_has_one_max_strategy() -> None:
+    game = min_node((game_leaf(5), min_node((game_leaf(1), game_leaf(2)))))
+    assert minimax(game) == 1
+    assert max_strategy_count(game) == 1
+    assert min_strategy_count(game) == 4
+    assert strategy_value(game) == 1
+
+
+def test_full_binary_tree_counts_follow_the_powers_of_two() -> None:
+    for depth in range(5):
+        tree = full_binary_tree(depth, 7)
+        assert minimax(tree) == 7
+        assert game_depth(tree) == depth
+        assert game_node_count(tree) == 2 ** (depth + 1) - 1
+        assert game_leaf_count(tree) == 2**depth
+        assert max_strategy_count(tree) == 2 ** (2**depth - 1)
+        assert min_strategy_count(tree) == 1
+    assert strategy_value(full_binary_tree(3, 7)) == 7
+
+
+def test_game_trees_are_immutable_values() -> None:
+    first = sample_game()
+    second = sample_game()
+    assert first == second
+    assert hash(first) == hash(second)
+
+
+def test_game_leaf_rejects_non_integers() -> None:
+    with pytest.raises(ValueError, match="integer"):
+        game_leaf(True)
+    with pytest.raises(ValueError, match="integer"):
+        game_leaf(1.5)  # type: ignore[arg-type]
+    with pytest.raises(ValueError, match="integer"):
+        game_leaf("3")  # type: ignore[arg-type]
+
+
+def test_game_nodes_reject_bad_children() -> None:
+    with pytest.raises(ValueError, match="at least one child"):
+        max_node(())
+    with pytest.raises(ValueError, match="at least one child"):
+        min_node([])
+    with pytest.raises(ValueError, match="sequence"):
+        max_node("ab")  # type: ignore[arg-type]
+    with pytest.raises(ValueError, match="sequence"):
+        min_node(5)  # type: ignore[arg-type]
+    with pytest.raises(ValueError, match="finite game tree"):
+        max_node((game_leaf(1), "bad"))  # type: ignore[arg-type]
+
+
+@pytest.mark.parametrize(
+    ("value", "expected"),
+    [
+        (3, True),
+        (True, False),
+        ("3", False),
+        ((), False),
+        ((1, 2, 3), False),
+        (("other", (1,)), False),
+        (("max", ()), False),
+        (("max", 1), False),
+        (("max", (1,)), True),
+        (("min", (1, 2)), True),
+        (("max", (True,)), False),
+        (("max", (("min", (2,)),)), True),
+    ],
+)
+def test_is_game(value: object, expected: bool) -> None:
+    assert is_game(value) is expected
+
+
+@pytest.mark.parametrize(
+    "call",
+    [
+        lambda: minimax("bad"),
+        lambda: optimal_move("bad"),
+        lambda: leaf_payoffs("bad"),
+        lambda: game_depth("bad"),
+        lambda: game_node_count("bad"),
+        lambda: game_leaf_count("bad"),
+        lambda: max_strategy_count("bad"),
+        lambda: min_strategy_count("bad"),
+        lambda: strategy_value("bad"),
+    ],
+)
+def test_game_functions_reject_non_games(call: object) -> None:
+    with pytest.raises(ValueError):
+        call()  # type: ignore[operator]
+
+
+def test_full_binary_tree_rejects_bad_depths() -> None:
+    with pytest.raises(ValueError, match="depth"):
+        full_binary_tree(-1)
+    with pytest.raises(ValueError, match="depth"):
+        full_binary_tree(True)
+    with pytest.raises(ValueError, match="at most"):
+        full_binary_tree(MAX_GAME_DEPTH + 1)
+
+
+def test_strategy_enumeration_has_a_documented_limit() -> None:
+    tree: Game = game_leaf(0)
+    for _ in range(20):
+        tree = max_node((tree, game_leaf(1)))
+    assert max_strategy_count(tree) == 2**20
+    assert 2**20 > MAX_STRATEGY_PAIRS
+    with pytest.raises(ValueError, match="above the limit"):
+        strategy_value(tree)

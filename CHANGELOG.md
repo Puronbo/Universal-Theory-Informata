@@ -37,17 +37,20 @@ All notable changes to this project are documented here. The format follows
   bound and its sample complexity, the halving mistake bound and its matching
   adversary, the exact identification sample count, the reachable version-space
   count that makes the learner a finite-state process, the finite subformula
-  universe and modus-ponens closure, and checked modus-ponens derivations found
-  by bounded search, with `AI_MATH.md` and a deterministic example. The identity
-  claim itself is labelled as interpretation.
+  universe and modus-ponens closure, checked modus-ponens derivations found by
+  bounded search, and finite game trees valued by backward induction with an
+  exhaustive pure-strategy cross-check, with `AI_MATH.md` and a deterministic
+  example. The identity claim itself is labelled as interpretation.
 - `lean/Model/AIMath.lean`: Lean mirror of the finite counts — agents
   (`card_agents`), programs (`card_programs`), Boolean hypotheses
   (`card_hypotheses`), associativity of composition (`compose_assoc`),
   soundness of modus ponens (`Formula.mp_sound`), the halving step
   (`halving_card`), truth-table extensionality (`hypothesis_ext`), the input
   count (`card_inputs`), the partial-labeling count
-  (`card_partial_labelings`), and modus-ponens step extensivity and monotonicity
-  (`Formula.subset_step`, `Formula.step_mono`).
+  (`card_partial_labelings`), modus-ponens step extensivity and monotonicity
+  (`Formula.subset_step`, `Formula.step_mono`), and the game-tree value bounds
+  (`Game.le_value_max_of_mem`, `Game.value_min_le_of_mem`) with the full-tree
+  node and leaf counts (`Game.nodeCount_full`, `Game.leafCount_full`).
 - `model/phenomena.py`: phenomenon → canvas-operation map, exported publicly.
 - `model/roots.py`: integer roots, including the `-1`-th root / `-1`-th power
   duality (`x^(1/e^(iπ)) = 1/x`).

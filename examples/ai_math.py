@@ -10,8 +10,9 @@ function by finite search, and the fourth reports the sample complexity of the
 finite-class bound. The fifth shows the halving mistake bound, the sixth shows
 an adversary reaching it, the seventh counts the samples needed to identify the
 table, the eighth views the learner as a finite-state process, the ninth bounds
-the proof search by the subformula universe, and the last searches for a
-propositional derivation and checks it line by line.
+the proof search by the subformula universe, the tenth searches for a
+propositional derivation and checks it line by line, and the last two plan in a
+finite game tree and count a full binary tree exactly.
 """
 
 from __future__ import annotations
@@ -31,12 +32,22 @@ from model.ai_math import (
     derive,
     filter_space,
     formula_universe,
+    full_binary_tree,
+    game_leaf,
+    game_leaf_count,
+    game_node_count,
     halving_mistake_bound,
     halving_run,
     hypothesis_count,
     identification_samples,
     is_closed,
+    leaf_payoffs,
     learn_hypothesis,
+    max_node,
+    max_strategy_count,
+    min_node,
+    minimax,
+    optimal_move,
     predict,
     predictions_at,
     program_count,
@@ -46,6 +57,7 @@ from model.ai_math import (
     remaining_hypotheses,
     run_program,
     sample_complexity,
+    strategy_value,
     truth_table,
     unanimous_prediction,
     version_space,
@@ -192,10 +204,26 @@ def main() -> None:
     print(f"complete      {complete}")
     print()
 
+    print("== planning is finite backward induction ==")
+    tree = max_node((game_leaf(10), min_node((game_leaf(0), game_leaf(100)))))
+    print(f"largest leaf  {max(leaf_payoffs(tree))}")
+    print(f"value         {minimax(tree)}")
+    print(f"first move    {optimal_move(tree)}")
+    print(f"max strategies {max_strategy_count(tree)}")
+    print(f"brute force   {strategy_value(tree)}")
+    print()
+
+    print("== a full tree is counted exactly ==")
+    for depth in (0, 1, 2, 3):
+        full = full_binary_tree(depth, 1)
+        print(f"depth {depth}  nodes {game_node_count(full)}  " f"leaves {game_leaf_count(full)}")
+    print()
+
     print("== the shared shape ==")
     print("agent    : finite function S -> A, composed as a function")
     print("learner  : finite truth table, found by finite search")
     print("proof    : finite derivation, found by finite search and checked")
+    print("planner  : finite game tree, valued by backward induction")
     print("The identity of AI and math is an interpretation of this shape.")
 
 

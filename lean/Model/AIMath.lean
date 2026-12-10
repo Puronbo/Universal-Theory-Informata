@@ -11,7 +11,9 @@ and `AI_MATH.md`:
 * an agent is a function `α → β`, so there are `|β| ^ |α|` of them;
 * endomorphism composition is associative;
 * a program of length `n` over `k` symbols is a function `Fin n → Fin k`;
-* a Boolean hypothesis on `n` features is a function `(Fin n → Bool) → Bool`.
+* a Boolean hypothesis on `n` features is a function `(Fin n → Bool) → Bool`;
+* a finite game tree has a total backward-induction value, and a full binary
+  tree of depth `d` has `2^(d+1) - 1` nodes and `2^d` leaves.
 
 The identity of "AI" and "mathematics" is an interpretation, not a formal
 claim.
@@ -138,5 +140,176 @@ theorem halving_card {α : Type*} [DecidableEq α] (V bad : Finset α)
     2 * (V \ bad).card ≤ V.card := by
   have hcard := Finset.card_sdiff_of_subset hsub
   omega
+
+/-! ## Finite game trees
+
+A perfect-information game tree with integer payoffs to Max. Backward
+induction (`Game.value`) and the node/leaf counts are total functions on a
+finite inductive type. -/
+
+/-- A finite deterministic game tree with integer payoffs to Max. -/
+inductive Game where
+  | leaf : Int → Game
+  | maxNode : Game → List Game → Game
+  | minNode : Game → List Game → Game
+  deriving Repr
+
+namespace Game
+
+mutual
+  /-- Backward induction: Max takes the maximum, Min the minimum. -/
+  def value : Game → Int
+    | leaf p => p
+    | maxNode c cs => maxAcc (value c) cs
+    | minNode c cs => minAcc (value c) cs
+
+  /-- Fold a maximum over the remaining children. -/
+  def maxAcc (init : Int) : List Game → Int
+    | [] => init
+    | g :: gs => maxAcc (max init (value g)) gs
+
+  /-- Fold a minimum over the remaining children. -/
+  def minAcc (init : Int) : List Game → Int
+    | [] => init
+    | g :: gs => minAcc (min init (value g)) gs
+end
+
+@[simp] theorem value_leaf (p : Int) : value (leaf p) = p := rfl
+
+@[simp] theorem value_maxNode_nil (c : Game) : value (maxNode c []) = value c := rfl
+
+@[simp] theorem value_minNode_nil (c : Game) : value (minNode c []) = value c := rfl
+
+/-- The maximum fold never drops below its initial value. -/
+theorem le_maxAcc (init : Int) (l : List Game) : init ≤ maxAcc init l := by
+  induction l generalizing init with
+  | nil => simp [maxAcc]
+  | cons g gs ih =>
+      simp only [maxAcc]
+      exact le_trans (le_max_left init (value g)) (ih (max init (value g)))
+
+/-- Every member of the list is at most the maximum fold. -/
+theorem le_maxAcc_of_mem {init : Int} {g : Game} {l : List Game}
+    (hg : g ∈ l) : value g ≤ maxAcc init l := by
+  induction l generalizing init with
+  | nil => simp at hg
+  | cons d ds ih =>
+      simp only [maxAcc]
+      rcases List.mem_cons.mp hg with h | hg
+      · rw [h]
+        exact le_trans (le_max_right init (value d)) (le_maxAcc (max init (value d)) ds)
+      · exact ih hg
+
+/-- The value of a Max node is at least the value of its first child. -/
+theorem le_value_max_head (c : Game) (cs : List Game) :
+    value c ≤ value (maxNode c cs) := by
+  simp only [value]
+  exact le_maxAcc (value c) cs
+
+/-- The value of a Max node is at least the value of every child. -/
+theorem le_value_max_of_mem {c d : Game} {cs : List Game} (hd : d ∈ c :: cs) :
+    value d ≤ value (maxNode c cs) := by
+  rcases List.mem_cons.mp hd with h | hd
+  · rw [h]
+    exact le_value_max_head c cs
+  · simp only [value]
+    exact le_maxAcc_of_mem hd
+
+/-- The minimum fold never rises above its initial value. -/
+theorem minAcc_le (init : Int) (l : List Game) : minAcc init l ≤ init := by
+  induction l generalizing init with
+  | nil => simp [minAcc]
+  | cons g gs ih =>
+      simp only [minAcc]
+      exact le_trans (ih (min init (value g))) (min_le_left init (value g))
+
+/-- Every member of the list is at least the minimum fold. -/
+theorem minAcc_le_of_mem {init : Int} {g : Game} {l : List Game}
+    (hg : g ∈ l) : minAcc init l ≤ value g := by
+  induction l generalizing init with
+  | nil => simp at hg
+  | cons d ds ih =>
+      simp only [minAcc]
+      rcases List.mem_cons.mp hg with h | hg
+      · rw [h]
+        exact le_trans (minAcc_le (min init (value d)) ds) (min_le_right init (value d))
+      · exact ih hg
+
+/-- The value of a Min node is at most the value of its first child. -/
+theorem value_min_le_head (c : Game) (cs : List Game) :
+    value (minNode c cs) ≤ value c := by
+  simp only [value]
+  exact minAcc_le (value c) cs
+
+/-- The value of a Min node is at most the value of every child. -/
+theorem value_min_le_of_mem {c d : Game} {cs : List Game} (hd : d ∈ c :: cs) :
+    value (minNode c cs) ≤ value d := by
+  rcases List.mem_cons.mp hd with h | hd
+  · rw [h]
+    exact value_min_le_head c cs
+  · simp only [value]
+    exact minAcc_le_of_mem hd
+
+/-- A full binary tree of Max nodes with every leaf at `p`. -/
+def full : Nat → Int → Game
+  | 0, p => leaf p
+  | d + 1, p => maxNode (full d p) [full d p]
+
+/-- Every leaf has the same payoff, so backward induction returns it. -/
+theorem value_full (d : Nat) (p : Int) : value (full d p) = p := by
+  induction d with
+  | zero => rfl
+  | succ d ih =>
+      simp [full, value, maxAcc, ih]
+
+mutual
+  /-- Number of nodes, counting leaves. -/
+  def nodeCount : Game → Nat
+    | leaf _ => 1
+    | maxNode c cs => 1 + nodeCount c + nodeCounts cs
+    | minNode c cs => 1 + nodeCount c + nodeCounts cs
+
+  def nodeCounts : List Game → Nat
+    | [] => 0
+    | g :: gs => nodeCount g + nodeCounts gs
+end
+
+mutual
+  /-- Number of leaves. -/
+  def leafCount : Game → Nat
+    | leaf _ => 1
+    | maxNode c cs => leafCount c + leafCounts cs
+    | minNode c cs => leafCount c + leafCounts cs
+
+  def leafCounts : List Game → Nat
+    | [] => 0
+    | g :: gs => leafCount g + leafCounts gs
+end
+
+/-- A full binary tree of depth `d` has `2^(d+1) - 1` nodes. -/
+theorem nodeCount_full (d : Nat) (p : Int) :
+    nodeCount (full d p) = 2 ^ (d + 1) - 1 := by
+  induction d with
+  | zero => simp [full, nodeCount]
+  | succ d ih =>
+      simp [full, nodeCount, nodeCounts, ih]
+      have hpow : 2 ^ (d + 1 + 1) = 2 ^ (d + 1) * 2 := by
+        rw [Nat.pow_succ]
+      have ht : 0 < 2 ^ (d + 1) := Nat.pow_pos (by norm_num)
+      rw [hpow]
+      omega
+
+/-- A full binary tree of depth `d` has `2^d` leaves. -/
+theorem leafCount_full (d : Nat) (p : Int) :
+    leafCount (full d p) = 2 ^ d := by
+  induction d with
+  | zero => simp [full, leafCount]
+  | succ d ih =>
+      simp [full, leafCount, leafCounts, ih]
+      have hpow : 2 ^ (d + 1) = 2 ^ d * 2 := by
+        rw [Nat.pow_succ]
+      omega
+
+end Game
 
 end Model
