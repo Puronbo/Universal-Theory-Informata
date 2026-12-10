@@ -6,8 +6,9 @@ part that is a stance:
 - **Exact part.** A deterministic agent with finitely many states and actions is
   a finite function. A finite learner searches a finite class of functions. A
   proof is a finite sequence checked by a finite procedure, and finding one is a
-  finite search. A finite game tree is valued by structural recursion, and its
-  pure strategies form a finite product. All are finite mathematical objects.
+  finite search; entailment is a finite truth-table check. A finite game tree is
+  valued by structural recursion, and its pure strategies form a finite
+  product. All are finite mathematical objects.
 - **Interpretive part.** Calling that shared structure "AI" or "mathematics" is
   a choice of vocabulary. Nothing here claims that a program understands, that
   mathematics is conscious, or that the two words are synonyms in every sense.
@@ -17,12 +18,15 @@ The module implements the exact part only. ``AI_MATH.md`` records the boundary.
 
 from __future__ import annotations
 
+import itertools
 import math
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from typing import TypeGuard, cast
 
 MAX_FEATURES = 4
+
+MAX_ENTAILMENT_VARIABLES = 12
 
 Formula = tuple[object, ...]
 
@@ -1010,6 +1014,97 @@ def derive(
     return None
 
 
+# Finite proof semantics -----------------------------------------------------
+
+
+def formula_variables(formula: Formula) -> tuple[str, ...]:
+    """Return the distinct variable names of ``formula`` in sorted order.
+
+    Raises:
+        ValueError: If ``formula`` is not a propositional formula.
+    """
+    formula = _require_formula(formula, "formula")
+    names: set[str] = set()
+    stack: list[Formula] = [formula]
+    while stack:
+        current = stack.pop()
+        if current[0] == "var":
+            names.add(cast(str, current[1]))
+        else:
+            stack.append(cast(Formula, current[1]))
+            stack.append(cast(Formula, current[2]))
+    return tuple(sorted(names))
+
+
+def _evaluate(formula: Formula, assignment: Mapping[str, bool]) -> bool:
+    """Evaluate a formula under a total Boolean assignment."""
+    if formula[0] == "var":
+        name = cast(str, formula[1])
+        if name not in assignment:
+            raise ValueError(f"assignment is missing variable {name!r}")
+        value = assignment[name]
+        if not isinstance(value, bool):
+            raise ValueError(f"assignment value for {name!r} must be a boolean")
+        return value
+    return (not _evaluate(cast(Formula, formula[1]), assignment)) or _evaluate(
+        cast(Formula, formula[2]), assignment
+    )
+
+
+def evaluate(formula: Formula, assignment: Mapping[str, bool]) -> bool:
+    """Return the truth value of ``formula`` under ``assignment``.
+
+    The assignment must give a Boolean value for every variable that occurs in
+    the formula; extra keys are ignored.
+
+    Raises:
+        ValueError: If the formula is invalid, the assignment is not a mapping,
+            a needed variable is missing, or a needed value is not Boolean.
+    """
+    formula = _require_formula(formula, "formula")
+    if not isinstance(assignment, Mapping):
+        raise ValueError("assignment must be a mapping")
+    return _evaluate(formula, assignment)
+
+
+def entails(basis: Sequence[Formula], target: Formula) -> bool:
+    """Return whether every model of ``basis`` is a model of ``target``.
+
+    This is finite truth-table entailment. The variables are the union of those
+    in the basis and the target; every Boolean assignment to them is checked.
+
+    Raises:
+        ValueError: If a formula is invalid, or the union has more than
+            ``MAX_ENTAILMENT_VARIABLES`` variables.
+    """
+    basis = tuple(_require_formula(formula, "basis entry") for formula in basis)
+    target = _require_formula(target, "target")
+    variables: set[str] = set(formula_variables(target))
+    for formula in basis:
+        variables.update(formula_variables(formula))
+    names = tuple(sorted(variables))
+    if len(names) > MAX_ENTAILMENT_VARIABLES:
+        raise ValueError(
+            f"entailment needs at most {MAX_ENTAILMENT_VARIABLES} variables, " f"got {len(names)}"
+        )
+    for values in itertools.product((False, True), repeat=len(names)):
+        assignment = dict(zip(names, values, strict=True))
+        if all(evaluate(formula, assignment) for formula in basis) and not evaluate(
+            target, assignment
+        ):
+            return False
+    return True
+
+
+def is_tautology(formula: Formula) -> bool:
+    """Return whether ``formula`` is true under every assignment.
+
+    Raises:
+        ValueError: If ``formula`` is invalid or has too many variables.
+    """
+    return entails((), formula)
+
+
 # Finite game planning ------------------------------------------------------
 
 Game = int | tuple[str, tuple["Game", ...]]
@@ -1308,8 +1403,11 @@ __all__ = [
     "closure",
     "consistent_with",
     "derive",
+    "entails",
+    "evaluate",
     "filter_space",
     "formula_universe",
+    "formula_variables",
     "full_binary_tree",
     "game_depth",
     "game_leaf",
@@ -1323,6 +1421,7 @@ __all__ = [
     "is_closed",
     "is_formula",
     "is_game",
+    "is_tautology",
     "learn_hypothesis",
     "leaf_payoffs",
     "majority_prediction",

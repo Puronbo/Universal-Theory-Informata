@@ -38,9 +38,11 @@ All notable changes to this project are documented here. The format follows
   adversary, the exact identification sample count, the reachable version-space
   count that makes the learner a finite-state process, the finite subformula
   universe and modus-ponens closure, checked modus-ponens derivations found by
-  bounded search, and finite game trees valued by backward induction with an
-  exhaustive pure-strategy cross-check, with `AI_MATH.md` and a deterministic
-  example. The identity claim itself is labelled as interpretation.
+  bounded search, finite truth-table semantics with a soundness cross-check and
+  an explicit completeness gap, and finite game trees valued by backward
+  induction with an exhaustive pure-strategy cross-check, with `AI_MATH.md` and
+  a deterministic example. The identity claim itself is labelled as
+  interpretation.
 - `lean/Model/AIMath.lean`: Lean mirror of the finite counts — agents
   (`card_agents`), programs (`card_programs`), Boolean hypotheses
   (`card_hypotheses`), associativity of composition (`compose_assoc`),
@@ -48,9 +50,11 @@ All notable changes to this project are documented here. The format follows
   (`halving_card`), truth-table extensionality (`hypothesis_ext`), the input
   count (`card_inputs`), the partial-labeling count
   (`card_partial_labelings`), modus-ponens step extensivity and monotonicity
-  (`Formula.subset_step`, `Formula.step_mono`), and the game-tree value bounds
-  (`Game.le_value_max_of_mem`, `Game.value_min_le_of_mem`) with the full-tree
-  node and leaf counts (`Game.nodeCount_full`, `Game.leafCount_full`).
+  (`Formula.subset_step`, `Formula.step_mono`), soundness of the inductive
+  derivability relation (`Formula.derives_sound`), and the game-tree value
+  bounds (`Game.le_value_max_of_mem`, `Game.value_min_le_of_mem`) with the
+  full-tree node and leaf counts (`Game.nodeCount_full`,
+  `Game.leafCount_full`).
 - `model/phenomena.py`: phenomenon → canvas-operation map, exported publicly.
 - `model/roots.py`: integer roots, including the `-1`-th root / `-1`-th power
   duality (`x^(1/e^(iπ)) = 1/x`).

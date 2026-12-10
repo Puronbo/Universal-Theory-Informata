@@ -8,6 +8,7 @@ import math
 import pytest
 
 from model.ai_math import (
+    MAX_ENTAILMENT_VARIABLES,
     MAX_FEATURES,
     MAX_GAME_DEPTH,
     MAX_STRATEGY_PAIRS,
@@ -24,8 +25,11 @@ from model.ai_math import (
     closure,
     consistent_with,
     derive,
+    entails,
+    evaluate,
     filter_space,
     formula_universe,
+    formula_variables,
     full_binary_tree,
     game_depth,
     game_leaf,
@@ -39,6 +43,7 @@ from model.ai_math import (
     is_closed,
     is_formula,
     is_game,
+    is_tautology,
     leaf_payoffs,
     learn_hypothesis,
     majority_prediction,
@@ -910,6 +915,95 @@ def test_derive_leaves_underivable_subformulas_alone() -> None:
     ],
 )
 def test_proof_closure_rejects_invalid_inputs(call: object) -> None:
+    with pytest.raises(ValueError):
+        call()  # type: ignore[operator]
+
+
+# Finite proof semantics -----------------------------------------------------
+
+
+def test_formula_variables_are_sorted_and_distinct() -> None:
+    assert formula_variables(A) == ("A",)
+    assert formula_variables(AB) == ("A", "B")
+    assert formula_variables(prop_implication(D, prop_implication(C, D))) == ("C", "D")
+
+
+def test_evaluate_is_the_truth_table() -> None:
+    assert evaluate(A, {"A": True}) is True
+    assert evaluate(AB, {"A": False, "B": False}) is True
+    assert evaluate(AB, {"A": True, "B": False}) is False
+    nested = prop_implication(A, prop_implication(B, A))
+    assert evaluate(nested, {"A": True, "B": False}) is True
+    assert evaluate(AB, {"A": True, "B": True, "extra": False}) is True
+
+
+@pytest.mark.parametrize(
+    "call",
+    [
+        lambda: evaluate(A, {}),
+        lambda: evaluate(A, {"A": 1}),
+        lambda: evaluate(("bad",), {"A": True}),
+        lambda: evaluate(A, [("A", True)]),
+    ],
+)
+def test_evaluate_rejects_bad_inputs(call: object) -> None:
+    with pytest.raises(ValueError):
+        call()  # type: ignore[operator]
+
+
+def test_entails_is_finite_truth_table_entailment() -> None:
+    assert entails((A, AB), B) is True
+    assert entails((A, AB, BC), C) is True
+    assert entails((A, B), AB) is True
+    assert entails((A,), A) is True
+    assert entails((), prop_implication(A, A)) is True
+    assert entails((), prop_implication(A, prop_implication(B, A))) is True
+    assert entails((), A) is False
+    assert entails((AB,), B) is False
+    assert entails((A, prop_implication(B, A)), B) is False
+
+
+def test_tautologies_and_non_tautologies() -> None:
+    assert is_tautology(prop_implication(A, A)) is True
+    assert is_tautology(prop_implication(A, prop_implication(B, A))) is True
+    assert is_tautology(A) is False
+    assert is_tautology(AB) is False
+
+
+def test_checked_derivations_are_semantically_sound() -> None:
+    bases = ((A,), (A, AB), (A, AB, BC), (AB, BC), (A, B, AB))
+    for basis in bases:
+        universe = formula_universe(basis)
+        for target in universe:
+            result = derive(basis, target, max_steps=len(universe))
+            if result is not None:
+                assert entails(basis, target) is True
+
+
+def test_semantic_entailment_can_outrun_proof_search() -> None:
+    self_implication = prop_implication(A, A)
+    assert entails((A,), self_implication) is True
+    assert derive((A,), self_implication, max_steps=8) is None
+
+
+def test_entailment_has_a_documented_variable_limit() -> None:
+    formula = prop_variable("v0")
+    for index in range(1, MAX_ENTAILMENT_VARIABLES + 1):
+        formula = prop_implication(formula, prop_variable(f"v{index}"))
+    assert len(formula_variables(formula)) == MAX_ENTAILMENT_VARIABLES + 1
+    with pytest.raises(ValueError, match="at most"):
+        entails((), formula)
+
+
+@pytest.mark.parametrize(
+    "call",
+    [
+        lambda: entails((("bad",),), A),
+        lambda: entails((A,), ("bad",)),
+        lambda: is_tautology(("bad",)),
+    ],
+)
+def test_entailment_rejects_bad_inputs(call: object) -> None:
     with pytest.raises(ValueError):
         call()  # type: ignore[operator]
 

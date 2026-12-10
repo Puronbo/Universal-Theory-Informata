@@ -14,9 +14,10 @@ The sentence can be read in two ways.
 1. **Exact reading.** A deterministic agent with finitely many states and
    actions is a function on finite sets. A finite learner searches a finite
    class of such functions. A proof is a finite sequence checked by a finite
-   procedure, and finding one is a finite search. A finite game tree is valued
-   by structural recursion, and its pure strategies are a finite product. These
-   are mathematical statements about finite objects.
+   procedure, and finding one is a finite search; semantic entailment is a
+   finite truth-table check. A finite game tree is valued by structural
+   recursion, and its pure strategies are a finite product. These are
+   mathematical statements about finite objects.
 2. **Interpretive reading.** "AI" and "mathematics" name the same activity of
    finite symbol manipulation. This is a stance about vocabulary and emphasis,
    not a theorem that the two words are synonyms in every context.
@@ -264,6 +265,28 @@ check the negative case: `A` is a subformula of `A→B` but is not derivable fro
 `A→B` alone. The proof-side search space is thus the same kind of object as the
 learner's finite class — a finite universe with a least fixed point.
 
+### 4.2 Checked derivations are sound
+
+The checker is syntactic. Its semantic counterpart is finite truth-table
+entailment. `formula_variables(f)` returns the sorted distinct variables,
+`evaluate(f, assignment)` evaluates under a Boolean assignment, and
+`entails(basis, target)` enumerates every assignment over the union of the
+variables and asks whether every assignment satisfying the basis also satisfies
+the target. `is_tautology(f)` is the empty-basis case. The enumeration is
+capped at `MAX_ENTAILMENT_VARIABLES` so the check stays finite and explicit.
+
+Soundness is exact and tested exhaustively: for sample bases, every target for
+which `derive` returns a checked derivation is also entailed. The converse
+fails. From the single premise \(A\), the formula \(A\to A\) is entailed, but
+`derive` returns `None`, because modus ponens cannot introduce an implication
+that is not already a subformula of the basis. The checker is sound, not
+semantically complete.
+
+Lean mirrors the soundness step as `Formula.derives_sound`: if every basis
+formula is true under a valuation, every formula derivable by the inductive
+`Derives` relation is true under that valuation. The completeness gap is left
+as a stated limit, not hidden.
+
 ## 5. Planning is a finite backward induction
 
 A finite two-player game with perfect information is a tree: a leaf carries an
@@ -326,6 +349,7 @@ The sections share one shape:
 | Learner state | partial labeling | filter by one label |
 | Proof | derivation list | modus-ponens closure |
 | Proof universe | subformula set | least fixed point |
+| Entailment | Boolean assignment | evaluate basis and target |
 | Planner | game tree | backward induction |
 | Strategy | pure strategy | max-min over a finite product |
 
@@ -362,6 +386,11 @@ with different status labels.
 - Finding a derivation by modus-ponens closure is a finite search.
 - The modus-ponens closure stays inside the finite subformula universe, and
   `derive` finds exactly its members within that universe's budget.
+- `entails` is finite truth-table entailment over the union of the variables in
+  the basis and the target.
+- Every checked derivation is sound: its target is entailed by its basis.
+- The proof system is not semantically complete: \(A\to A\) follows from \(A\)
+  but is not derivable by the bounded modus-ponens search.
 - A finite game tree has finitely many nodes, leaves, and pure strategies.
 - Backward induction is total on finite trees, and `optimal_move` attains its
   value.
@@ -377,6 +406,8 @@ with different status labels.
 - That a finite agent understands, intends, or is conscious.
 - That all mathematical reasoning is search. The module covers one checked
   proof system, not mathematics as a whole.
+- That the proof system is complete for semantic entailment. It is sound only;
+  the gap from \(A\) to \(A\to A\) is explicit.
 - That a learner generalizes beyond the finite hypothesis class. Consistency
   with samples is not a guarantee about unseen inputs.
 - That the counting formulas say anything about computational cost or

@@ -4,15 +4,9 @@ Run from the repository root:
 
     python examples/ai_math.py
 
-The first block treats an agent as a finite function and counts the policies.
-The second block runs a finite stack program. The third block learns a Boolean
-function by finite search, and the fourth reports the sample complexity of the
-finite-class bound. The fifth shows the halving mistake bound, the sixth shows
-an adversary reaching it, the seventh counts the samples needed to identify the
-table, the eighth views the learner as a finite-state process, the ninth bounds
-the proof search by the subformula universe, the tenth searches for a
-propositional derivation and checks it line by line, and the last two plan in a
-finite game tree and count a full binary tree exactly.
+The blocks show finite agents, finite programs, finite learning, halving and
+identification bounds, checked proof search, finite truth-table entailment, and
+game-tree planning.
 """
 
 from __future__ import annotations
@@ -30,6 +24,7 @@ from model.ai_math import (
     check_derivation,
     closure,
     derive,
+    entails,
     filter_space,
     formula_universe,
     full_binary_tree,
@@ -41,6 +36,7 @@ from model.ai_math import (
     hypothesis_count,
     identification_samples,
     is_closed,
+    is_tautology,
     leaf_payoffs,
     learn_hypothesis,
     max_node,
@@ -189,6 +185,16 @@ def main() -> None:
         print(f"checked       {check_derivation(derivation.basis, derivation.steps)}")
     else:
         print("no derivation within the budget")
+    print()
+
+    print("== a checked proof is semantically sound ==")
+    self_implication = prop_implication(a, a)
+    print(f"entails       {entails(basis, c)}")
+    print(f"tautology     {is_tautology(self_implication)}")
+    print(
+        "gap           "
+        f"{derive((a,), self_implication) is None and entails((a,), self_implication)}"
+    )
     print()
 
     print("== the proof search space is finite ==")
