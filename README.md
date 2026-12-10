@@ -44,7 +44,7 @@ phenomenological map.
 - **One-step expansion** — repeatedly dividing by the step \(s_n=n/n^n\) gives the hyperfactorial quotient \(H(n)/n!\), whose reciprocal collapses to zero; the additive sum \(\sum_k 1/k^{k-1}\) is enclosed by a proved tail bound and has an exact integral reformulation (`model.step_expansion`, `STEP_EXPANSION.md`).
 - **Pi as an intersection** — Archimedes' inscribed and circumscribed polygons give nested rational intervals whose widths shrink like \(n^{-2}\); the infinite intersection is exactly \(\{\pi\}\), with outward-rounded integer square roots, and `pin_digits` certifies a requested decimal prefix (`model.pi_intersection`, `PI_INTERSECTION.md`).
 - **Death as information recycling** — a permutation relabels states and leaves Shannon entropy unchanged; a reset sends the subsystem entropy to zero while the erased entropy becomes a lower bound on the environment, priced by Landauer at \(k_BT\ln 2\) per bit; a local reset cannot increase mutual information (`model.info_recycling`, `DEATH_RECYCLING.md`).
-- **AI is math and math is AI** — the exact core is finite: an agent is a function on finite sets, a learner searches a finite truth-table class, a proof is a finite derivation found by finite search, checked line by line, and sound against finite truth-table entailment, and a planner values a finite game tree by backward induction. The identity claim itself is a labelled interpretation (`model.ai_math`, `AI_MATH.md`).
+- **AI is math and math is AI** - the exact core is finite: an agent is a function on finite sets, a learner searches a finite truth-table class whose capacity is measured by finite shattering, a proof is a finite derivation found by finite search, checked line by line, and sound against finite truth-table entailment, and a planner values a finite game tree by backward induction. The identity claim itself is a labelled interpretation (`model.ai_math`, `AI_MATH.md`).
 - **Fold-corpus audit** — the checkable core of the separate Fold paper corpus made executable: the homothety \(g_k(P)=P_0+k(P-P_0)\) and its determinant, the reflection/crease pair, midpoint and division collapse, the cap–puncture ledger, wheel closure, and the exterior solid angle and \(k^*\), with the theta/zeta and calendar notes audited and their rhymes quarantined (`model.fold_corpus`, `FOLD_CORPUS.md`).
 
 ### Millennium integration
@@ -59,7 +59,7 @@ Poincaré, solved by Perelman).
 | Path | Purpose |
 |---|---|
 | `model/` | Pure-Python engine (48 feature modules, typed, stdlib-only runtime) |
-| `tests/` | 1334 tests, 98.91% branch-aware coverage |
+| `tests/` | 1367 tests, 98.93% branch-aware coverage |
 | `lean/` | Lean 4 machine-checked math core (mathlib4, no `sorry`) |
 | `docs/` | [Architecture](docs/ARCHITECTURE.md), generated API reference, long-form text |
 | `examples/` | Demo scripts (smoke-tested in CI) |
@@ -70,7 +70,7 @@ Poincaré, solved by Perelman).
 ```bash
 python -m pip install -e ".[dev,docs]"
 
-python -m pytest tests -q --cov-fail-under=90   # 1334 pass, 98.91% coverage
+python -m pytest tests -q --cov-fail-under=90   # 1367 pass, 98.93% coverage
 ruff check .                                    # lint: clean
 black --check model cli.py tests examples       # format: clean
 mypy model cli.py                               # strict types: clean
@@ -96,7 +96,7 @@ end-to-end demo.
 
 ## Verification
 
-- **Python:** 1334 tests pass; 98.91% branch-aware coverage (CI gate: 90%).
+- **Python:** 1367 tests pass; 98.93% branch-aware coverage (CI gate: 90%).
 - **Static checks:** `ruff check`, `black --check`, and strict `mypy` are clean.
 - **Security:** `bandit` reports no medium/high findings (simulation-only
   `random` use is documented and skipped in `pyproject.toml`).
@@ -122,7 +122,7 @@ end-to-end demo.
 - [`STEP_EXPANSION.md`](STEP_EXPANSION.md) — one-step division by \(n/n^n\), the hyperfactorial product, a rigorous additive enclosure, the OEIS decomposition, and the exact/reformulation boundary.
 - [`PI_INTERSECTION.md`](PI_INTERSECTION.md) — Archimedes' nested rational intervals, their rigorous square-root bounds, and \(\pi\) as the intersection \(\{\pi\}\).
 - [`DEATH_RECYCLING.md`](DEATH_RECYCLING.md) — finite information bookkeeping: permutation invariance, erasure into the environment, Landauer's bound, and the data-processing split between relabeling and reset.
-- [`AI_MATH.md`](AI_MATH.md) — the finite core behind "AI is math and math is AI": finite agents, finite learning by search, checked derivations, and finite game planning.
+- [`AI_MATH.md`](AI_MATH.md) - the finite core behind "AI is math and math is AI": finite agents, finite learning by search, finite capacity by shattering, checked derivations, and finite game planning.
 - [`docs/README.md`](docs/README.md) — how to build the API reference.
 - [`CONTRIBUTING.md`](CONTRIBUTING.md) — setup, required checks, and claim rules.
 - [`CHANGELOG.md`](CHANGELOG.md) — release history.

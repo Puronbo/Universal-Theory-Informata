@@ -21,6 +21,7 @@ from model.ai_math import (
     adversary_run,
     agent_count,
     agreement_probability,
+    all_inputs,
     check_derivation,
     closure,
     consistent_with,
@@ -36,6 +37,7 @@ from model.ai_math import (
     game_leaf_count,
     game_node_count,
     generalization_bound,
+    growth_function,
     halving_mistake_bound,
     halving_run,
     hypothesis_count,
@@ -61,13 +63,18 @@ from model.ai_math import (
     prop_variable,
     reachable_state_count,
     remaining_hypotheses,
+    restriction,
     run_program,
     sample_complexity,
+    sauer_shelah_bound,
+    shatters,
     strategy_value,
     subformulas,
     truth_table,
     unanimous_prediction,
     union_bound,
+    vc_dimension,
+    vc_dimension_full,
     version_space,
 )
 
@@ -915,6 +922,144 @@ def test_derive_leaves_underivable_subformulas_alone() -> None:
     ],
 )
 def test_proof_closure_rejects_invalid_inputs(call: object) -> None:
+    with pytest.raises(ValueError):
+        call()  # type: ignore[operator]
+
+
+# Finite concept classes -----------------------------------------------------
+
+
+def test_all_inputs_enumerates_the_boolean_cube() -> None:
+    assert all_inputs(1) == ((False,), (True,))
+    assert all_inputs(2) == (
+        (False, False),
+        (False, True),
+        (True, False),
+        (True, True),
+    )
+
+
+def test_restriction_follows_the_given_input_order() -> None:
+    xor = truth_table(0b0110, 2)
+    inputs = ((True, False), (False, False), (True, True))
+    assert restriction(xor, 2, inputs) == (True, False, False)
+    assert restriction(xor, 2, ()) == ()
+
+
+def test_growth_function_counts_distinct_restrictions() -> None:
+    constants = ((False, False), (True, True))
+    assert growth_function(constants, 1, all_inputs(1)) == 2
+    assert growth_function((constants[0],), 1, all_inputs(1)) == 1
+    assert growth_function(constants, 1, ()) == 1
+    full = tuple(truth_table(index, 2) for index in range(16))
+    pair = ((False, False), (True, True))
+    assert growth_function(full, 2, pair) == 4
+
+
+def test_shatters_requires_every_labeling() -> None:
+    constants = ((False, False), (True, True))
+    assert shatters(constants, 1, ((False,),)) is True
+    assert shatters(constants, 1, all_inputs(1)) is False
+    assert shatters(constants, 1, ()) is True
+    full = tuple(truth_table(index, 2) for index in range(16))
+    assert shatters(full, 2, all_inputs(2)) is True
+
+
+def test_vc_dimension_examples() -> None:
+    assert vc_dimension(((False, False),), 1) == 0
+    assert vc_dimension(((False, False), (True, True)), 1) == 1
+    assert vc_dimension(((False,) * 4, (True,) * 4), 2) == 1
+    xor = truth_table(0b0110, 2)
+    not_xor = truth_table(0b1001, 2)
+    assert vc_dimension((xor, not_xor), 2) == 1
+    full = tuple(truth_table(index, 2) for index in range(16))
+    assert vc_dimension(full, 2) == 4
+    full3 = tuple(truth_table(index, 3) for index in range(256))
+    assert vc_dimension(full3, 3) == 8
+
+
+def test_full_class_has_vc_dimension_two_to_the_n() -> None:
+    for n in range(1, MAX_FEATURES + 1):
+        assert vc_dimension_full(n) == 2**n
+
+
+def test_sauer_shelah_bound_values() -> None:
+    assert sauer_shelah_bound(0, 0) == 1
+    assert sauer_shelah_bound(5, 0) == 1
+    assert sauer_shelah_bound(5, 1) == 6
+    assert sauer_shelah_bound(5, 5) == 32
+    assert sauer_shelah_bound(5, 10) == 32
+    assert sauer_shelah_bound(3, 8) == 8
+
+
+def test_sauer_shelah_holds_on_finite_classes() -> None:
+    full3 = tuple(truth_table(index, 3) for index in range(256))
+    dimension = vc_dimension(full3, 3)
+    inputs = all_inputs(3)
+    for size in range(5):
+        for subset in itertools.combinations(inputs, size):
+            growth = growth_function(full3, 3, subset)
+            assert growth <= sauer_shelah_bound(size, dimension)
+    constants = ((False,) * 8, (True,) * 8)
+    constant_dimension = vc_dimension(constants, 3)
+    for size in range(4):
+        for subset in itertools.combinations(inputs, size):
+            growth = growth_function(constants, 3, subset)
+            assert growth <= sauer_shelah_bound(size, constant_dimension)
+
+
+def test_shattering_is_downward_closed() -> None:
+    full2 = tuple(truth_table(index, 2) for index in range(16))
+    inputs = all_inputs(2)
+    for size in range(len(inputs) + 1):
+        for subset in itertools.combinations(inputs, size):
+            if not shatters(full2, 2, subset):
+                continue
+            for smaller in range(len(subset) + 1):
+                for sub_subset in itertools.combinations(subset, smaller):
+                    assert shatters(full2, 2, sub_subset) is True
+
+
+def test_shattering_implies_a_large_enough_class() -> None:
+    full2 = tuple(truth_table(index, 2) for index in range(16))
+    for subset in ((), ((False, False),), ((False, False), (True, True)), all_inputs(2)):
+        assert shatters(full2, 2, subset) is True
+        assert len(full2) >= 2 ** len(subset)
+    constants = ((False,) * 4, (True,) * 4)
+    assert shatters(constants, 2, ((False, False),)) is True
+    assert len(constants) >= 2
+    assert shatters(constants, 2, all_inputs(2)) is False
+
+
+@pytest.mark.parametrize(
+    "call",
+    [
+        lambda: all_inputs(0),
+        lambda: all_inputs(MAX_FEATURES + 1),
+        lambda: all_inputs(True),
+        lambda: restriction((False,), 2, all_inputs(2)),
+        lambda: restriction((False, True), 1, (("bad",),)),
+        lambda: restriction((False, True), 0, ()),
+        lambda: growth_function((), 1, all_inputs(1)),
+        lambda: growth_function("bad", 1, all_inputs(1)),
+        lambda: growth_function(([False, True],), 1, all_inputs(1)),
+        lambda: growth_function(((False,),), 1, all_inputs(1)),
+        lambda: growth_function(((False, 1),), 1, all_inputs(1)),
+        lambda: growth_function(((False, True),), 1, "bad"),
+        lambda: growth_function(((False, True),), 1, (5,)),
+        lambda: growth_function(((False, True),), 1, ((False, False),)),
+        lambda: growth_function(((False, True),), 1, ((False, 1),)),
+        lambda: growth_function(((False, True),), 1, ((False,), (False,))),
+        lambda: shatters((), 1, all_inputs(1)),
+        lambda: vc_dimension((), 1),
+        lambda: vc_dimension(((False,),), 1),
+        lambda: vc_dimension_full(0),
+        lambda: sauer_shelah_bound(-1, 0),
+        lambda: sauer_shelah_bound(0, -1),
+        lambda: sauer_shelah_bound(True, 0),
+    ],
+)
+def test_concept_class_functions_reject_bad_inputs(call: object) -> None:
     with pytest.raises(ValueError):
         call()  # type: ignore[operator]
 

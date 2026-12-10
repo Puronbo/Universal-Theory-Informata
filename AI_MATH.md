@@ -215,6 +215,36 @@ finite operation. The transition also depends on the label supplied by the
 environment, so the learner is a finite-state transducer, not a bare function
 on states.
 
+### 3.7 Capacity is finite: shattering and VC dimension
+
+The class sizes above count hypotheses. A second finite measure counts how many
+inputs a class can distinguish. A class *shatters* a set \(S\) of inputs when
+every Boolean labeling of \(S\) is realized by some member. `shatters` checks
+this by computing the class's distinct restrictions to \(S\); the number of
+restrictions is `growth_function`. The Vapnik-Chervonenkis dimension `vc_dimension`
+is the size of the largest shattered set. The search is finite and monotone:
+shattering is downward closed, so once no set of a given size is shattered no
+larger set can be.
+
+Two exact facts are checked:
+
+- If a class shatters \(S\), then \(|C| \ge 2^{|S|}\), because the \(2^{|S|}\)
+  labelings must be realized by distinct hypotheses (`card_le_of_shatters` in
+  Lean).
+- The full truth-table class on \(n\) features shatters every set of inputs, so
+  `vc_dimension_full(n) == 2**n` (`shatters_univ` in Lean).
+
+The Sauer-Shelah bound `sauer_shelah_bound(m, d)` returns
+\(\sum_{i=0}^{\min(d,m)} \binom{m}{i}\). Tests check the bound against the
+enumerated growth of small classes. This is a bound on distinct restrictions,
+not a claim that the learner generalizes; it is the combinatorial half of the
+usual VC argument, stated without the probability.
+
+The Lean mirror is exact: `Shatters`, `card_le_of_shatters`, `shatters_univ`,
+and `shatters_mono`. It does not formalize the Sauer-Shelah inequality itself;
+the Python tests check the bound on finite classes and the document keeps that
+gap visible.
+
 ## 4. Mathematics is a finite search whose output is checkable
 
 Fix a propositional language with variables and implication. A formula is a
@@ -347,6 +377,7 @@ The sections share one shape:
 | Adversary | partial labeling | reveal the opposite label |
 | Identification | \(m\) labeled inputs | halve the class \(m\) times |
 | Learner state | partial labeling | filter by one label |
+| Concept class | shattered input set | enumerate restrictions |
 | Proof | derivation list | modus-ponens closure |
 | Proof universe | subformula set | least fixed point |
 | Entailment | Boolean assignment | evaluate basis and target |
@@ -382,6 +413,11 @@ with different status labels.
   leave at least two candidates.
 - The learner has exactly \(3^{2^n}\) reachable version spaces, so it is a
   finite-state process.
+- A class that shatters \(m\) inputs has at least \(2^m\) members.
+- The full truth-table class shatters every set of inputs, so its VC dimension
+  is \(2^n\).
+- Shattering is downward closed, and the Sauer-Shelah bound is checked against
+  enumerated growth on finite classes.
 - A propositional derivation is a finite list checked by a finite procedure.
 - Finding a derivation by modus-ponens closure is a finite search.
 - The modus-ponens closure stays inside the finite subformula universe, and
@@ -410,6 +446,9 @@ with different status labels.
   the gap from \(A\) to \(A\to A\) is explicit.
 - That a learner generalizes beyond the finite hypothesis class. Consistency
   with samples is not a guarantee about unseen inputs.
+- That the module formalizes the Sauer-Shelah inequality or a probabilistic
+  generalization bound. It enumerates finite growth and checks the bound on
+  small classes; the probability statement is out of scope.
 - That the counting formulas say anything about computational cost or
   tractability. They count objects, not steps.
 - That the game model covers chance, simultaneous moves, mixed strategies, or
@@ -431,6 +470,11 @@ with different status labels.
   Association of America. (Propositional derivations and modus ponens.)
 - Mitchell, T. M. (1997). *Machine Learning*. McGraw-Hill. (Finite hypothesis
   classes and version spaces.)
+- Vapnik, V. N., and Chervonenkis, A. Y. (1971). "On the Uniform Convergence of
+  Relative Frequencies of Events to Their Probabilities." *Theory of
+  Probability and Its Applications* 16, 264–280. (Shattering and capacity.)
+- Sauer, N. (1972). "On the Density of Families of Sets." *Journal of
+  Combinatorial Theory, Series A* 13, 145–147. (The growth bound.)
 - Zermelo, E. (1913). "Über eine Anwendung der Mengenlehre auf die Theorie des
   Schachspiels." *Proceedings of the Fifth International Congress of
   Mathematicians* 2, 501–504. (Backward induction in finite games.)

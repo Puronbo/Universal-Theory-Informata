@@ -12,6 +12,8 @@ and `AI_MATH.md`:
 * endomorphism composition is associative;
 * a program of length `n` over `k` symbols is a function `Fin n → Fin k`;
 * a Boolean hypothesis on `n` features is a function `(Fin n → Bool) → Bool`;
+* a class that shatters `m` inputs has at least `2^m` members; the full class
+  shatters every set and shattering is downward closed;
 * every formula derivable from a basis by an inductive modus-ponens relation is
   true under every valuation that satisfies the basis;
 * a finite game tree has a total backward-induction value, and a full binary
@@ -74,6 +76,54 @@ values are fixed, the truth table is determined. -/
 theorem hypothesis_ext {n : ℕ} {h₁ h₂ : Hypothesis n}
     (h : ∀ x, h₁ x = h₂ x) : h₁ = h₂ :=
   funext h
+
+/-- A concept class shatters `S` when every Boolean labeling of `S` is realized
+by a member of the class. -/
+def Shatters {n : ℕ} (C : Finset (Hypothesis n))
+    (S : Finset (Fin n → Bool)) : Prop :=
+  ∀ labeling : S → Bool, ∃ h ∈ C, ∀ x : S, h x.1 = labeling x
+
+/-- A class that shatters `S` has at least `2 ^ |S|` members: the `2 ^ |S|`
+labelings give distinct hypotheses. This is the counting half of the
+Vapnik-Chervonenkis argument. -/
+theorem card_le_of_shatters {n : ℕ} {C : Finset (Hypothesis n)}
+    {S : Finset (Fin n → Bool)} (h : Shatters C S) :
+    2 ^ S.card ≤ C.card := by
+  classical
+  let f : (S → Bool) → C := fun labeling =>
+    ⟨Classical.choose (h labeling), (Classical.choose_spec (h labeling)).1⟩
+  have hf : Function.Injective f := by
+    intro a b hab
+    funext x
+    have hval : (f a).1 = (f b).1 := congrArg Subtype.val hab
+    have ha := (Classical.choose_spec (h a)).2 x
+    have hb := (Classical.choose_spec (h b)).2 x
+    calc
+      a x = (f a).1 x.1 := ha.symm
+      _ = (f b).1 x.1 := by rw [hval]
+      _ = b x := hb
+  have hcard := Fintype.card_le_of_injective f hf
+  simpa [f, Fintype.card_fun] using hcard
+
+/-- The full truth-table class shatters every set of inputs. -/
+theorem shatters_univ {n : ℕ} (S : Finset (Fin n → Bool)) :
+    Shatters (Finset.univ : Finset (Hypothesis n)) S := by
+  intro labeling
+  refine ⟨fun x => if hx : x ∈ S then labeling ⟨x, hx⟩ else false, Finset.mem_univ _, ?_⟩
+  intro x
+  simp [x.2]
+
+/-- Shattering is downward closed: a subset of a shattered set is shattered. -/
+theorem shatters_mono {n : ℕ} {C : Finset (Hypothesis n)}
+    {S T : Finset (Fin n → Bool)} (h : Shatters C S) (hTS : T ⊆ S) :
+    Shatters C T := by
+  intro labeling
+  obtain ⟨concept, hmem, hagree⟩ :=
+    h (fun x => if hx : x.1 ∈ T then labeling ⟨x.1, hx⟩ else false)
+  refine ⟨concept, hmem, ?_⟩
+  intro x
+  have := hagree ⟨x.1, hTS x.2⟩
+  simpa [x.2] using this
 
 /-- Propositional formulas over a string alphabet. -/
 inductive Formula where

@@ -31,6 +31,7 @@ from model.ai_math import (
     game_leaf,
     game_leaf_count,
     game_node_count,
+    growth_function,
     halving_mistake_bound,
     halving_run,
     hypothesis_count,
@@ -53,9 +54,13 @@ from model.ai_math import (
     remaining_hypotheses,
     run_program,
     sample_complexity,
+    sauer_shelah_bound,
+    shatters,
     strategy_value,
     truth_table,
     unanimous_prediction,
+    vc_dimension,
+    vc_dimension_full,
     version_space,
 )
 
@@ -170,6 +175,16 @@ def main() -> None:
     print(f"one label     {len(narrowed)} tables")
     print()
 
+    print("== capacity is finite: shattering and VC dimension ==")
+    full = tuple(truth_table(index, features) for index in range(hypothesis_count(features)))
+    pair = ((False, False), (True, True))
+    print(f"growth pair   {growth_function(full, features, pair)} of 4 labelings")
+    print(f"shatters pair {shatters(full, features, pair)}")
+    print(f"vc full       {vc_dimension(full, features)}")
+    print(f"vc formula    {vc_dimension_full(features)}")
+    print(f"bound m=3     {sauer_shelah_bound(3, vc_dimension(full, features))}")
+    print()
+
     print("== a proof is a checked finite list ==")
     a = prop_variable("A")
     b = prop_variable("B")
@@ -228,6 +243,7 @@ def main() -> None:
     print("== the shared shape ==")
     print("agent    : finite function S -> A, composed as a function")
     print("learner  : finite truth table, found by finite search")
+    print("capacity : finite shattered set, counted by restrictions")
     print("proof    : finite derivation, found by finite search and checked")
     print("planner  : finite game tree, valued by backward induction")
     print("The identity of AI and math is an interpretation of this shape.")

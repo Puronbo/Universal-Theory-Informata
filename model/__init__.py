@@ -31,7 +31,7 @@ Modules:
 - lattice: Boolean lattice of pole strings over the dual pairs.
 - phase: Complex phase, observable intensity, and wavelength/wavenumber.
 - pi_intersection: Pi as the nested intersection of Archimedean rational intervals.
-- ai_math: Finite agents, finite learners, finite proof search and semantics, and finite game planning as one mathematical object.
+- ai_math: Finite agents, finite learners, finite capacity by shattering, finite proof search and semantics, and finite game planning as one mathematical object.
 - info_recycling: Finite information bookkeeping for permutation, reset, and correlation recycling.
 - superoperator: Liouvillian commutator and commutant zero modes.
 - symmetry_breaking: Double-well potential and a nonzero vacuum value (toy model).
@@ -56,6 +56,7 @@ Constants:
 
 from model.ai_math import (
     AdversaryRun,
+    Concept,
     Derivation,
     FiniteAgent,
     Game,
@@ -64,6 +65,7 @@ from model.ai_math import (
     adversary_run,
     agent_count,
     agreement_probability,
+    all_inputs,
     check_derivation,
     closure,
     consistent_with,
@@ -79,6 +81,7 @@ from model.ai_math import (
     game_leaf_count,
     game_node_count,
     generalization_bound,
+    growth_function,
     halving_mistake_bound,
     halving_run,
     hypothesis_count,
@@ -104,13 +107,18 @@ from model.ai_math import (
     prop_variable,
     reachable_state_count,
     remaining_hypotheses,
+    restriction,
     run_program,
     sample_complexity,
+    sauer_shelah_bound,
+    shatters,
     strategy_value,
     subformulas,
     truth_table,
     unanimous_prediction,
     union_bound,
+    vc_dimension,
+    vc_dimension_full,
     version_space,
 )
 from model.antithesis import (
@@ -550,6 +558,7 @@ __all__ = [
     "DESI_REFERENCE",
     # AI and math
     "AdversaryRun",
+    "Concept",
     "Derivation",
     "FiniteAgent",
     "Game",
@@ -558,6 +567,7 @@ __all__ = [
     "adversary_run",
     "agent_count",
     "agreement_probability",
+    "all_inputs",
     "check_derivation",
     "closure",
     "consistent_with",
@@ -573,6 +583,7 @@ __all__ = [
     "game_leaf_count",
     "game_node_count",
     "generalization_bound",
+    "growth_function",
     "halving_mistake_bound",
     "halving_run",
     "hypothesis_count",
@@ -598,13 +609,18 @@ __all__ = [
     "prop_variable",
     "reachable_state_count",
     "remaining_hypotheses",
+    "restriction",
     "run_program",
     "sample_complexity",
+    "sauer_shelah_bound",
+    "shatters",
     "strategy_value",
     "subformulas",
     "truth_table",
     "unanimous_prediction",
     "union_bound",
+    "vc_dimension",
+    "vc_dimension_full",
     "version_space",
     # Ternary
     "is_valid_state",

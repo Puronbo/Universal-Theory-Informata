@@ -25,7 +25,9 @@ lake build
   soundness of modus ponens, the extensivity and monotonicity of a step
   (`subset_step`, `step_mono`), soundness of the inductive derivability
   relation (`derives_sound`), the halving step (`halving_card`),
-  truth-table extensionality (`hypothesis_ext`), and finite game trees:
+  truth-table extensionality (`hypothesis_ext`), the shattering count and its
+  downward closure (`card_le_of_shatters`, `shatters_univ`, `shatters_mono`),
+  and finite game trees:
   the value bounds (`le_value_max_of_mem`, `value_min_le_of_mem`), the
   constant value of a full tree (`value_full`), and its node and leaf
   counts (`nodeCount_full`, `leafCount_full`).

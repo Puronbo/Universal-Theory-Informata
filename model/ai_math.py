@@ -4,11 +4,12 @@ The slogan is not a theorem. It has one part that can be stated exactly and one
 part that is a stance:
 
 - **Exact part.** A deterministic agent with finitely many states and actions is
-  a finite function. A finite learner searches a finite class of functions. A
-  proof is a finite sequence checked by a finite procedure, and finding one is a
-  finite search; entailment is a finite truth-table check. A finite game tree is
-  valued by structural recursion, and its pure strategies form a finite
-  product. All are finite mathematical objects.
+  a finite function. A finite learner searches a finite class of functions, and
+  its capacity is measured by finite shattering. A proof is a finite sequence
+  checked by a finite procedure, and finding one is a finite search; entailment
+  is a finite truth-table check. A finite game tree is valued by structural
+  recursion, and its pure strategies form a finite product. All are finite
+  mathematical objects.
 - **Interpretive part.** Calling that shared structure "AI" or "mathematics" is
   a choice of vocabulary. Nothing here claims that a program understands, that
   mathematics is conscious, or that the two words are synonyms in every sense.
@@ -777,6 +778,169 @@ def adversary_run(
     return AdversaryRun(tuple(predictions), mistakes, space, tuple(target))
 
 
+# Finite concept classes -----------------------------------------------------
+
+Concept = tuple[bool, ...]
+
+
+def _concept(concept: object, n: int) -> Concept:
+    """Return ``concept`` after checking it is a truth table on ``n`` features."""
+    if not isinstance(concept, tuple) or len(concept) != 1 << n:
+        raise ValueError("concept must be a truth table on n features")
+    if any(not isinstance(label, bool) for label in concept):
+        raise ValueError("concept labels must be booleans")
+    return cast(Concept, concept)
+
+
+def _concept_class(concepts: Sequence[Concept], n: int) -> tuple[Concept, ...]:
+    """Return a validated nonempty concept class on ``n`` features."""
+    n = _features(n)
+    if isinstance(concepts, (str, bytes)) or not isinstance(concepts, Sequence):
+        raise ValueError("concepts must be a sequence of truth tables")
+    class_tuple = tuple(concepts)
+    if not class_tuple:
+        raise ValueError("concepts must not be empty")
+    return tuple(_concept(concept, n) for concept in class_tuple)
+
+
+def _input_set(inputs: Sequence[Sequence[bool]], n: int) -> tuple[tuple[bool, ...], ...]:
+    """Return validated distinct Boolean inputs of length ``n``."""
+    if isinstance(inputs, (str, bytes)) or not isinstance(inputs, Sequence):
+        raise ValueError("inputs must be a sequence of Boolean tuples")
+    rows: list[tuple[bool, ...]] = []
+    seen: set[tuple[bool, ...]] = set()
+    for row in inputs:
+        try:
+            item = tuple(row)
+        except TypeError:
+            raise ValueError("each input must be a Boolean tuple") from None
+        if len(item) != n:
+            raise ValueError(f"each input must have {n} entries")
+        if any(not isinstance(value, bool) for value in item):
+            raise ValueError("input entries must be booleans")
+        if item in seen:
+            raise ValueError("inputs must be distinct")
+        seen.add(item)
+        rows.append(item)
+    return tuple(rows)
+
+
+def all_inputs(n: int) -> tuple[tuple[bool, ...], ...]:
+    """Return every Boolean input on ``n`` features in product order.
+
+    Raises:
+        ValueError: If ``n`` is outside ``1..MAX_FEATURES``.
+    """
+    n = _features(n)
+    return tuple(tuple(row) for row in itertools.product((False, True), repeat=n))
+
+
+def restriction(
+    concept: Concept,
+    n: int,
+    inputs: Sequence[Sequence[bool]],
+) -> tuple[bool, ...]:
+    """Return the labels ``concept`` assigns to ``inputs``, in order.
+
+    Raises:
+        ValueError: If the concept, ``n``, or the inputs are invalid.
+    """
+    n = _features(n)
+    concept = _concept(concept, n)
+    rows = _input_set(inputs, n)
+    return tuple(predict(concept, row) for row in rows)
+
+
+def _growth(concepts: Sequence[Concept], rows: Sequence[Sequence[bool]]) -> int:
+    """Return the number of distinct labelings of ``rows``."""
+    return len({tuple(predict(concept, row) for row in rows) for concept in concepts})
+
+
+def growth_function(
+    concepts: Sequence[Concept],
+    n: int,
+    inputs: Sequence[Sequence[bool]],
+) -> int:
+    """Return the number of distinct restrictions of ``concepts`` to ``inputs``.
+
+    Raises:
+        ValueError: If the class, ``n``, or the inputs are invalid.
+    """
+    n = _features(n)
+    class_tuple = _concept_class(concepts, n)
+    rows = _input_set(inputs, n)
+    return _growth(class_tuple, rows)
+
+
+def shatters(
+    concepts: Sequence[Concept],
+    n: int,
+    inputs: Sequence[Sequence[bool]],
+) -> bool:
+    """Return whether ``concepts`` realizes every labeling of ``inputs``.
+
+    Raises:
+        ValueError: If the class, ``n``, or the inputs are invalid.
+    """
+    n = _features(n)
+    class_tuple = _concept_class(concepts, n)
+    rows = _input_set(inputs, n)
+    return _growth(class_tuple, rows) == 1 << len(rows)
+
+
+def vc_dimension(concepts: Sequence[Concept], n: int) -> int:
+    """Return the size of the largest input set shattered by ``concepts``.
+
+    The search is finite: it checks input subsets from smallest to largest and
+    stops at the first size that is not shattered. Shattering is downward
+    closed, so no larger set can be shattered once a size fails. The cost grows
+    with the class size and, at the failing size, with the number of subsets.
+
+    Raises:
+        ValueError: If the class or ``n`` is invalid.
+    """
+    n = _features(n)
+    class_tuple = _concept_class(concepts, n)
+    inputs = all_inputs(n)
+    best = 0
+    for size in range(1, len(inputs) + 1):
+        found = any(
+            _growth(class_tuple, subset) == 1 << size
+            for subset in itertools.combinations(inputs, size)
+        )
+        if not found:
+            break
+        best = size
+    return best
+
+
+def vc_dimension_full(n: int) -> int:
+    """Return the VC dimension of the full truth-table class on ``n`` features.
+
+    The full class realizes every labeling of every input set, and there are
+    ``2**n`` inputs, so the dimension is ``2**n``.
+
+    Raises:
+        ValueError: If ``n`` is outside ``1..MAX_FEATURES``.
+    """
+    n = _features(n)
+    return 1 << n
+
+
+def sauer_shelah_bound(m: int, d: int) -> int:
+    """Return ``sum_{i=0}^{min(d, m)} C(m, i)``.
+
+    This is the Sauer-Shelah bound on the number of distinct restrictions of a
+    class with VC dimension ``d`` to ``m`` inputs.
+
+    Raises:
+        ValueError: If ``m`` or ``d`` is not a nonnegative integer.
+    """
+    m = _index(m, 0, "m")
+    d = _index(d, 0, "d")
+    return sum(math.comb(m, i) for i in range(min(d, m) + 1))
+
+
 # Finite proof search --------------------------------------------------------
 
 
@@ -1391,6 +1555,7 @@ def full_binary_tree(depth: int, payoff: int = 0) -> Game:
 
 __all__ = [
     "AdversaryRun",
+    "Concept",
     "Derivation",
     "FiniteAgent",
     "Game",
@@ -1399,6 +1564,7 @@ __all__ = [
     "adversary_run",
     "agent_count",
     "agreement_probability",
+    "all_inputs",
     "check_derivation",
     "closure",
     "consistent_with",
@@ -1414,6 +1580,7 @@ __all__ = [
     "game_leaf_count",
     "game_node_count",
     "generalization_bound",
+    "growth_function",
     "halving_mistake_bound",
     "halving_run",
     "hypothesis_count",
@@ -1439,12 +1606,17 @@ __all__ = [
     "prop_variable",
     "reachable_state_count",
     "remaining_hypotheses",
+    "restriction",
     "run_program",
     "sample_complexity",
+    "sauer_shelah_bound",
+    "shatters",
     "strategy_value",
     "subformulas",
     "truth_table",
     "unanimous_prediction",
     "union_bound",
+    "vc_dimension",
+    "vc_dimension_full",
     "version_space",
 ]
