@@ -9,8 +9,9 @@ The second block runs a finite stack program. The third block learns a Boolean
 function by finite search, and the fourth reports the sample complexity of the
 finite-class bound. The fifth shows the halving mistake bound, the sixth shows
 an adversary reaching it, the seventh counts the samples needed to identify the
-table, the eighth views the learner as a finite-state process, and the last
-searches for a propositional derivation and checks it line by line.
+table, the eighth views the learner as a finite-state process, the ninth bounds
+the proof search by the subformula universe, and the last searches for a
+propositional derivation and checks it line by line.
 """
 
 from __future__ import annotations
@@ -26,12 +27,15 @@ from model.ai_math import (
     adversary_run,
     agent_count,
     check_derivation,
+    closure,
     derive,
     filter_space,
+    formula_universe,
     halving_mistake_bound,
     halving_run,
     hypothesis_count,
     identification_samples,
+    is_closed,
     learn_hypothesis,
     predict,
     predictions_at,
@@ -173,6 +177,19 @@ def main() -> None:
         print(f"checked       {check_derivation(derivation.basis, derivation.steps)}")
     else:
         print("no derivation within the budget")
+    print()
+
+    print("== the proof search space is finite ==")
+    universe = formula_universe(basis)
+    closed = closure(basis)
+    complete = all(
+        (derive(basis, target, max_steps=len(universe)) is not None) == (target in closed)
+        for target in universe
+    )
+    print(f"subformulas   {len(universe)}")
+    print(f"closure       {len(closed)}")
+    print(f"closed        {is_closed(closed)}")
+    print(f"complete      {complete}")
     print()
 
     print("== the shared shape ==")

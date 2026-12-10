@@ -245,6 +245,23 @@ This is the exact content of "doing mathematics is an AI problem" in the
 present setting: proof search is a search agent, and the checker is a
 mathematical function.
 
+### 4.1 The proof universe is finite
+
+Every modus-ponens conclusion is the right-hand side of an implication that is
+already present, so it is a subformula of a basis formula. No derivation ever
+leaves the finite set `formula_universe(basis)` of all subformulas.
+
+`subformulas(f)` collects the subformulas of one formula, `formula_universe`
+unions them over the basis, and `closure(basis)` iterates the rule to its least
+fixed point. `is_closed` checks the fixed-point property directly. Because the
+universe is finite, the iteration terminates.
+
+The tests compare `derive(basis, target, max_steps=len(universe))` with
+membership in `closure(basis)` for every subformula of a sample basis. They also
+check the negative case: `A` is a subformula of `A→B` but is not derivable from
+`A→B` alone. The proof-side search space is thus the same kind of object as the
+learner's finite class — a finite universe with a least fixed point.
+
 ## 5. The shared core and the limit
 
 The three sections share one shape:
@@ -259,6 +276,7 @@ The three sections share one shape:
 | Identification | \(m\) labeled inputs | halve the class \(m\) times |
 | Learner state | partial labeling | filter by one label |
 | Proof | derivation list | modus-ponens closure |
+| Proof universe | subformula set | least fixed point |
 
 In each row the object is finite and the operation is a finite procedure. That
 is the checkable sense in which AI and mathematics meet. The further sentence
@@ -291,6 +309,8 @@ with different status labels.
   finite-state process.
 - A propositional derivation is a finite list checked by a finite procedure.
 - Finding a derivation by modus-ponens closure is a finite search.
+- The modus-ponens closure stays inside the finite subformula universe, and
+  `derive` finds exactly its members within that universe's budget.
 - These are standard finite statements, implemented exactly.
 
 ## 7. What is not claimed

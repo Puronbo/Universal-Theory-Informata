@@ -22,7 +22,8 @@ lake build
   nonnegative Landauer bound.
 - `Model/AIMath.lean` - finite function counts: agents, programs, inputs,
   partial labelings, and Boolean hypotheses, associativity of composition,
-  soundness of modus ponens, the halving step (`halving_card`), and truth-table
-  extensionality (`hypothesis_ext`).
+  soundness of modus ponens, the extensivity and monotonicity of a step
+  (`subset_step`, `step_mono`), the halving step (`halving_card`), and
+  truth-table extensionality (`hypothesis_ext`).
 - `Model.lean` — library root imports.
 - `Main.lean` — executable entry point.

@@ -18,14 +18,17 @@ from model.ai_math import (
     agent_count,
     agreement_probability,
     check_derivation,
+    closure,
     consistent_with,
     derive,
     filter_space,
+    formula_universe,
     generalization_bound,
     halving_mistake_bound,
     halving_run,
     hypothesis_count,
     identification_samples,
+    is_closed,
     is_formula,
     learn_hypothesis,
     majority_prediction,
@@ -39,6 +42,7 @@ from model.ai_math import (
     remaining_hypotheses,
     run_program,
     sample_complexity,
+    subformulas,
     truth_table,
     unanimous_prediction,
     union_bound,
@@ -823,5 +827,71 @@ def test_derive_returns_none_when_the_target_is_out_of_reach() -> None:
     ],
 )
 def test_derive_rejects_invalid_inputs(call: object) -> None:
+    with pytest.raises(ValueError):
+        call()  # type: ignore[operator]
+
+
+def test_subformulas_includes_nested_parts() -> None:
+    assert subformulas(A) == frozenset({A})
+    assert subformulas(AB) == frozenset({AB, A, B})
+    cd = prop_implication(C, D)
+    nested = prop_implication(AB, cd)
+    assert subformulas(nested) == frozenset({nested, AB, A, B, cd, C, D})
+    assert subformulas(prop_implication(AB, AB)) == frozenset({AB, A, B, prop_implication(AB, AB)})
+
+
+def test_formula_universe_is_the_union_of_subformulas() -> None:
+    assert formula_universe((A, AB)) == frozenset({A, AB, B})
+    assert formula_universe(()) == frozenset()
+
+
+def test_closure_adds_modus_ponens_conclusions() -> None:
+    assert closure((A, AB, BC)) == frozenset({A, AB, BC, B, C})
+    assert closure((A, AB)) == frozenset({A, AB, B})
+    assert closure((AB,)) == frozenset({AB})
+
+
+def test_closure_is_idempotent_and_closed() -> None:
+    closed = closure((A, AB, BC))
+    assert is_closed(closed)
+    assert not is_closed((A, AB, BC))
+    assert closure(closed) == closed
+    assert closure((A, AB, BC, B)) == closed
+
+
+def test_closure_stays_inside_the_subformula_universe() -> None:
+    basis = (A, AB, BC)
+    assert closure(basis) <= formula_universe(basis)
+
+
+def test_derive_is_complete_for_the_closure() -> None:
+    basis = (A, AB, BC)
+    universe = formula_universe(basis)
+    closed = closure(basis)
+    budget = len(universe)
+    for target in universe:
+        result = derive(basis, target, max_steps=budget)
+        assert (result is not None) == (target in closed)
+
+
+def test_derive_leaves_underivable_subformulas_alone() -> None:
+    basis = (AB,)
+    universe = formula_universe(basis)
+    assert A in universe
+    assert A not in closure(basis)
+    assert derive(basis, A, max_steps=len(universe)) is None
+    assert derive(basis, AB, max_steps=len(universe)) is not None
+
+
+@pytest.mark.parametrize(
+    "call",
+    [
+        lambda: subformulas(("bad",)),
+        lambda: formula_universe((A, ("bad",))),
+        lambda: closure((A, ("bad",))),
+        lambda: is_closed((A, ("bad",))),
+    ],
+)
+def test_proof_closure_rejects_invalid_inputs(call: object) -> None:
     with pytest.raises(ValueError):
         call()  # type: ignore[operator]

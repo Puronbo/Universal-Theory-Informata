@@ -100,6 +100,34 @@ theorem mp_sound {v : String → Bool} {a b c : Formula}
     simp [eval, hb] at ha
     exact ha
 
+/-- One modus-ponens step: add every conclusion whose implication and
+antecedent are both present. -/
+def step (S : Finset Formula) : Finset Formula :=
+  S ∪ S.biUnion fun f =>
+    match f with
+    | var _ => ∅
+    | impl a b => if a ∈ S then {b} else ∅
+
+/-- A step keeps every formula that was already present. -/
+theorem subset_step (S : Finset Formula) : S ⊆ step S := by
+  intro x hx
+  exact Finset.mem_union_left _ hx
+
+/-- A step is monotone in the set of known formulas. -/
+theorem step_mono {S T : Finset Formula} (h : S ⊆ T) : step S ⊆ step T := by
+  intro x hx
+  simp only [step, Finset.mem_union, Finset.mem_biUnion] at hx ⊢
+  rcases hx with hx | ⟨f, hf, hx⟩
+  · exact Or.inl (h hx)
+  · refine Or.inr ⟨f, h hf, ?_⟩
+    cases f with
+    | var s => simp at hx
+    | impl a b =>
+        by_cases ha : a ∈ S
+        · simp only [ha, ite_true, Finset.mem_singleton] at hx
+          simp [h ha, hx]
+        · simp [ha] at hx
+
 end Formula
 
 /-- A wrong majority guess eliminates at least half of the version space:

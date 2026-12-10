@@ -823,6 +823,90 @@ def modus_ponens(left: Formula, right: Formula, conclusion: Formula) -> bool:
     ) or (len(left) == 3 and left[0] == "impl" and left[1] == right and left[2] == conclusion)
 
 
+def _implication_parts(formula: Formula) -> tuple[Formula, Formula] | None:
+    """Return ``(antecedent, conclusion)`` for an implication, else ``None``."""
+    if len(formula) == 3 and formula[0] == "impl":
+        return cast(Formula, formula[1]), cast(Formula, formula[2])
+    return None
+
+
+def subformulas(formula: Formula) -> frozenset[Formula]:
+    """Return every subformula of ``formula``, including ``formula`` itself.
+
+    Raises:
+        ValueError: If ``formula`` is not a propositional formula.
+    """
+    formula = _require_formula(formula, "formula")
+    found: set[Formula] = set()
+    stack: list[Formula] = [formula]
+    while stack:
+        current = stack.pop()
+        if current in found:
+            continue
+        found.add(current)
+        parts = _implication_parts(current)
+        if parts is not None:
+            stack.append(parts[0])
+            stack.append(parts[1])
+    return frozenset(found)
+
+
+def formula_universe(basis: Sequence[Formula]) -> frozenset[Formula]:
+    """Return every subformula of every formula in ``basis``.
+
+    Modus ponens never creates a formula outside this finite set, so it bounds
+    the closure and any derivation.
+
+    Raises:
+        ValueError: If a basis entry is not a formula.
+    """
+    universe: set[Formula] = set()
+    for formula in basis:
+        universe.update(subformulas(_require_formula(formula, "basis entry")))
+    return frozenset(universe)
+
+
+def closure(basis: Sequence[Formula]) -> frozenset[Formula]:
+    """Return the least set containing ``basis`` and closed under modus ponens.
+
+    The iteration is monotone on a finite universe, so it terminates. Every
+    conclusion is a subformula of a known implication, hence a member of
+    :func:`formula_universe`.
+
+    Raises:
+        ValueError: If a basis entry is not a formula.
+    """
+    known: set[Formula] = set()
+    for formula in basis:
+        known.add(_require_formula(formula, "basis entry"))
+    while True:
+        added: set[Formula] = set()
+        for formula in known:
+            parts = _implication_parts(formula)
+            if parts is not None and parts[0] in known:
+                added.add(parts[1])
+        if added.issubset(known):
+            break
+        known |= added
+    return frozenset(known)
+
+
+def is_closed(formulas: Sequence[Formula]) -> bool:
+    """Return whether ``formulas`` is closed under modus ponens.
+
+    Raises:
+        ValueError: If an entry is not a formula.
+    """
+    known: set[Formula] = set()
+    for formula in formulas:
+        known.add(_require_formula(formula, "formula"))
+    for formula in known:
+        parts = _implication_parts(formula)
+        if parts is not None and parts[0] in known and parts[1] not in known:
+            return False
+    return True
+
+
 def check_derivation(basis: Sequence[Formula], steps: Sequence[Formula]) -> bool:
     """Return whether every step is a premise or follows by modus ponens.
 
@@ -935,14 +1019,17 @@ __all__ = [
     "agent_count",
     "agreement_probability",
     "check_derivation",
+    "closure",
     "consistent_with",
     "derive",
     "filter_space",
+    "formula_universe",
     "generalization_bound",
     "halving_mistake_bound",
     "halving_run",
     "hypothesis_count",
     "identification_samples",
+    "is_closed",
     "is_formula",
     "learn_hypothesis",
     "majority_prediction",
@@ -956,6 +1043,7 @@ __all__ = [
     "remaining_hypotheses",
     "run_program",
     "sample_complexity",
+    "subformulas",
     "truth_table",
     "unanimous_prediction",
     "union_bound",

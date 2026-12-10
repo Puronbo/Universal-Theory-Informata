@@ -59,7 +59,7 @@ Poincaré, solved by Perelman).
 | Path | Purpose |
 |---|---|
 | `model/` | Pure-Python engine (48 feature modules, typed, stdlib-only runtime) |
-| `tests/` | 1271 tests, 98.82% branch-aware coverage |
+| `tests/` | 1282 tests, 98.84% branch-aware coverage |
 | `lean/` | Lean 4 machine-checked math core (mathlib4, no `sorry`) |
 | `docs/` | [Architecture](docs/ARCHITECTURE.md), generated API reference, long-form text |
 | `examples/` | Demo scripts (smoke-tested in CI) |
@@ -70,7 +70,7 @@ Poincaré, solved by Perelman).
 ```bash
 python -m pip install -e ".[dev,docs]"
 
-python -m pytest tests -q --cov-fail-under=90   # 1271 pass, 98.82% coverage
+python -m pytest tests -q --cov-fail-under=90   # 1282 pass, 98.84% coverage
 ruff check .                                    # lint: clean
 black --check model cli.py tests examples       # format: clean
 mypy model cli.py                               # strict types: clean
@@ -96,7 +96,7 @@ end-to-end demo.
 
 ## Verification
 
-- **Python:** 1271 tests pass; 98.82% branch-aware coverage (CI gate: 90%).
+- **Python:** 1282 tests pass; 98.84% branch-aware coverage (CI gate: 90%).
 - **Static checks:** `ruff check`, `black --check`, and strict `mypy` are clean.
 - **Security:** `bandit` reports no medium/high findings (simulation-only
   `random` use is documented and skipped in `pyproject.toml`).

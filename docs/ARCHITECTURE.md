@@ -322,9 +322,9 @@ identities, and the antithesis contrast (`involution_involutive`,
 `landauerEnergy_nonneg`; plus the finite function counts and composition
 laws in `Model.AIMath`: `card_agents`, `compose_assoc`, `card_programs`,
 `card_inputs`, `card_partial_labelings`, `card_hypotheses`,
-`Formula.mp_sound`, `halving_card`, and `hypothesis_ext`). It contains no
-`sorry`, but it does **not** formalize the physical interpretation. `lake build`
-is part of CI.
+`Formula.mp_sound`, `Formula.subset_step`, `Formula.step_mono`,
+`halving_card`, and `hypothesis_ext`). It contains no `sorry`, but it does
+**not** formalize the physical interpretation. `lake build` is part of CI.
 
 ## Known limitations
 
