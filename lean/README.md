@@ -20,8 +20,10 @@ lake build
 - `Model/InfoRecycling.lean` — finite entropy bookkeeping: permutation
   invariance, zero entropy after reset, the balanced erasure ledger, and a
   nonnegative Landauer bound.
-- `Model/AIMath.lean` - finite function counts: agents, programs, inputs,
-  partial labelings, and Boolean hypotheses, associativity of composition,
+- `Model/AIMath.lean` - finite function counts: agents, programs, automata,
+  inputs, partial labelings, and Boolean hypotheses, associativity of
+  composition, the automaton counts (`card_transition_tables`,
+  `card_automata`) and word composition (`runTable_append`),
   soundness of modus ponens, the extensivity and monotonicity of a step
   (`subset_step`, `step_mono`), soundness of the inductive derivability
   relation (`derives_sound`), the halving step (`halving_card`),

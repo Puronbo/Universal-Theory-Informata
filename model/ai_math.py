@@ -4,12 +4,13 @@ The slogan is not a theorem. It has one part that can be stated exactly and one
 part that is a stance:
 
 - **Exact part.** A deterministic agent with finitely many states and actions is
-  a finite function. A finite learner searches a finite class of functions, and
-  its capacity is measured by finite shattering. A proof is a finite sequence
-  checked by a finite procedure, and finding one is a finite search; entailment
-  is a finite truth-table check. A finite game tree is valued by structural
-  recursion, and its pure strategies form a finite product. All are finite
-  mathematical objects.
+  a finite function. A deterministic automaton is a finite transition table, and
+  running it is a finite fold. A finite learner searches a finite class of
+  functions, and its capacity is measured by finite shattering. A proof is a
+  finite sequence checked by a finite procedure, and finding one is a finite
+  search; entailment is a finite truth-table check. A finite game tree is valued
+  by structural recursion, and its pure strategies form a finite product. All
+  are finite mathematical objects.
 - **Interpretive part.** Calling that shared structure "AI" or "mathematics" is
   a choice of vocabulary. Nothing here claims that a program understands, that
   mathematics is conscious, or that the two words are synonyms in every sense.
@@ -21,6 +22,7 @@ from __future__ import annotations
 
 import itertools
 import math
+from collections import deque
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from typing import TypeGuard, cast
@@ -254,6 +256,306 @@ def run_program(
         counter += 1
         steps += 1
     return None
+
+
+# Finite automata ------------------------------------------------------------
+
+MAX_AUTOMATON_STATES = 8
+
+MAX_AUTOMATON_SYMBOLS = 3
+
+MAX_WORD_LENGTH = 16
+
+
+@dataclass(frozen=True)
+class FiniteAutomaton:
+    """A deterministic finite automaton over named states and symbols.
+
+    The automaton is a finite function ``states × alphabet → states`` together
+    with a start state and a set of accepting states. It is stored as a table
+    of ``(state, symbol, next_state)`` triples, so every field is a finite
+    object.
+
+    Attributes:
+        states: Distinct state names.
+        alphabet: Distinct input symbols.
+        transition: One ``(state, symbol, next_state)`` triple for every pair.
+        start: The initial state.
+        accepting: The accepting states.
+    """
+
+    states: tuple[str, ...]
+    alphabet: tuple[str, ...]
+    transition: tuple[tuple[str, str, str], ...]
+    start: str
+    accepting: tuple[str, ...]
+
+    def __post_init__(self) -> None:
+        if not isinstance(self.states, tuple):
+            raise ValueError("states must be a tuple")
+        if not isinstance(self.alphabet, tuple):
+            raise ValueError("alphabet must be a tuple")
+        if not isinstance(self.transition, tuple):
+            raise ValueError("transition must be a tuple")
+        if not self.states:
+            raise ValueError("states must not be empty")
+        if not self.alphabet:
+            raise ValueError("alphabet must not be empty")
+        if any(not isinstance(state, str) for state in self.states):
+            raise ValueError("states must be strings")
+        if any(not isinstance(symbol, str) for symbol in self.alphabet):
+            raise ValueError("symbols must be strings")
+        if len(set(self.states)) != len(self.states):
+            raise ValueError("states must be unique")
+        if len(set(self.alphabet)) != len(self.alphabet):
+            raise ValueError("symbols must be unique")
+        if len(self.states) > MAX_AUTOMATON_STATES:
+            raise ValueError(
+                f"at most {MAX_AUTOMATON_STATES} states are supported, " f"got {len(self.states)}"
+            )
+        if len(self.alphabet) > MAX_AUTOMATON_SYMBOLS:
+            raise ValueError(
+                f"at most {MAX_AUTOMATON_SYMBOLS} symbols are supported, "
+                f"got {len(self.alphabet)}"
+            )
+
+        assigned: set[tuple[str, str]] = set()
+        for entry in self.transition:
+            if not isinstance(entry, tuple) or len(entry) != 3:
+                raise ValueError("transition entries must be (state, symbol, state) triples")
+            source, symbol, target = entry
+            if (
+                not isinstance(source, str)
+                or not isinstance(symbol, str)
+                or not isinstance(target, str)
+            ):
+                raise ValueError("transition entries must be string triples")
+            if source not in self.states:
+                raise ValueError(f"transition source {source!r} is not a state")
+            if symbol not in self.alphabet:
+                raise ValueError(f"transition symbol {symbol!r} is not a symbol")
+            if target not in self.states:
+                raise ValueError(f"transition target {target!r} is not a state")
+            if (source, symbol) in assigned:
+                raise ValueError(f"duplicate transition for {(source, symbol)!r}")
+            assigned.add((source, symbol))
+        if len(assigned) != len(self.states) * len(self.alphabet):
+            raise ValueError("transition must be total")
+
+        if not isinstance(self.start, str) or self.start not in self.states:
+            raise ValueError(f"start {self.start!r} is not a state")
+        if not isinstance(self.accepting, tuple):
+            raise ValueError("accepting must be a tuple")
+        if any(not isinstance(state, str) for state in self.accepting):
+            raise ValueError("accepting states must be strings")
+        if len(set(self.accepting)) != len(self.accepting):
+            raise ValueError("accepting states must be unique")
+        if not set(self.accepting) <= set(self.states):
+            raise ValueError("accepting states must be states")
+
+    def step(self, state: str, symbol: str) -> str:
+        """Return the state reached from ``state`` on ``symbol``.
+
+        Raises:
+            ValueError: If ``state`` or ``symbol`` is not part of the automaton.
+        """
+        for source, name, target in self.transition:
+            if source == state and name == symbol:
+                return target
+        raise ValueError(f"unknown state or symbol: {(state, symbol)!r}")
+
+    def run(self, word: Sequence[str]) -> str:
+        """Return the state reached from the start state by ``word``.
+
+        Raises:
+            ValueError: If ``word`` is not a sequence of symbols, or contains a
+                symbol outside the alphabet.
+        """
+        if isinstance(word, (str, bytes)) or not isinstance(word, Sequence):
+            raise ValueError("word must be a sequence of symbols")
+        state = self.start
+        for symbol in word:
+            state = self.step(state, symbol)
+        return state
+
+    def accepts(self, word: Sequence[str]) -> bool:
+        """Return whether ``word`` ends in an accepting state.
+
+        Raises:
+            ValueError: If ``word`` is invalid.
+        """
+        return self.run(word) in self.accepting
+
+
+def _require_automaton(automaton: object) -> FiniteAutomaton:
+    """Return ``automaton`` after checking that it is a finite automaton."""
+    if not isinstance(automaton, FiniteAutomaton):
+        raise ValueError("automaton must be a FiniteAutomaton")
+    return automaton
+
+
+def _automaton_states(n_states: int) -> int:
+    """Return ``n_states`` after checking the tractable state bound."""
+    n_states = _index(n_states, 1, "n_states")
+    if n_states > MAX_AUTOMATON_STATES:
+        raise ValueError(f"n_states must be at most {MAX_AUTOMATON_STATES}, got {n_states}")
+    return n_states
+
+
+def _automaton_symbols(n_symbols: int) -> int:
+    """Return ``n_symbols`` after checking the tractable alphabet bound."""
+    n_symbols = _index(n_symbols, 1, "n_symbols")
+    if n_symbols > MAX_AUTOMATON_SYMBOLS:
+        raise ValueError(f"n_symbols must be at most {MAX_AUTOMATON_SYMBOLS}, got {n_symbols}")
+    return n_symbols
+
+
+def transition_count(n_states: int, n_symbols: int) -> int:
+    """Return the number of transition tables on the given finite sets.
+
+    Every ``(state, symbol)`` pair may map to any state, so the count is
+    ``n_states ** (n_states * n_symbols)``.
+
+    Raises:
+        ValueError: If either size is outside the supported bounds.
+    """
+    n_states = _automaton_states(n_states)
+    n_symbols = _automaton_symbols(n_symbols)
+    count: int = n_states ** (n_states * n_symbols)
+    return count
+
+
+def automaton_count(n_states: int, n_symbols: int) -> int:
+    """Return the number of deterministic automata on the given finite sets.
+
+    The count is the number of transition tables times the number of start
+    states times the number of accepting sets:
+    ``n_states ** (n_states * n_symbols) * n_states * 2 ** n_states``.
+
+    Raises:
+        ValueError: If either size is outside the supported bounds.
+    """
+    n_states = _automaton_states(n_states)
+    n_symbols = _automaton_symbols(n_symbols)
+    count: int = n_states ** (n_states * n_symbols) * n_states * (1 << n_states)
+    return count
+
+
+def reachable_states(automaton: FiniteAutomaton) -> tuple[str, ...]:
+    """Return the states reachable from the start state, in discovery order.
+
+    Raises:
+        ValueError: If ``automaton`` is not a finite automaton.
+    """
+    automaton = _require_automaton(automaton)
+    order = [automaton.start]
+    seen = {automaton.start}
+    queue = deque([automaton.start])
+    while queue:
+        state = queue.popleft()
+        for symbol in automaton.alphabet:
+            target = automaton.step(state, symbol)
+            if target not in seen:
+                seen.add(target)
+                order.append(target)
+                queue.append(target)
+    return tuple(order)
+
+
+def distinguishing_word(
+    automaton: FiniteAutomaton, first: str, second: str
+) -> tuple[str, ...] | None:
+    """Return a shortest word distinguishing two states, or ``None``.
+
+    Two states are distinguished when running the same word from each ends in
+    states of different acceptance. The search runs on the product of the
+    automaton with itself, so it terminates after at most ``n**2`` pairs and
+    returns a shortest word.
+
+    Raises:
+        ValueError: If the automaton or either state is invalid.
+    """
+    automaton = _require_automaton(automaton)
+    if not isinstance(first, str) or first not in automaton.states:
+        raise ValueError(f"unknown state: {first!r}")
+    if not isinstance(second, str) or second not in automaton.states:
+        raise ValueError(f"unknown state: {second!r}")
+    if first == second:
+        return None
+
+    pair = (first, second)
+    visited = {pair}
+    queue: deque[tuple[tuple[str, str], tuple[str, ...]]] = deque([(pair, ())])
+    while queue:
+        (left, right), word = queue.popleft()
+        if (left in automaton.accepting) != (right in automaton.accepting):
+            return word
+        for symbol in automaton.alphabet:
+            target = (automaton.step(left, symbol), automaton.step(right, symbol))
+            if target not in visited:
+                visited.add(target)
+                queue.append((target, word + (symbol,)))
+    return None
+
+
+def nerode_state_count(automaton: FiniteAutomaton) -> int:
+    """Return the number of Myhill-Nerode classes of reachable states.
+
+    Two reachable states are equivalent when no word distinguishes them. The
+    number of classes is the size of the minimal automaton for the language.
+
+    Raises:
+        ValueError: If ``automaton`` is not a finite automaton.
+    """
+    automaton = _require_automaton(automaton)
+    classes: list[list[str]] = []
+    for state in reachable_states(automaton):
+        for group in classes:
+            if all(distinguishing_word(automaton, state, other) is None for other in group):
+                group.append(state)
+                break
+        else:
+            classes.append([state])
+    return len(classes)
+
+
+def is_minimal(automaton: FiniteAutomaton) -> bool:
+    """Return whether every state is reachable and no two are equivalent.
+
+    Raises:
+        ValueError: If ``automaton`` is not a finite automaton.
+    """
+    automaton = _require_automaton(automaton)
+    reachable = reachable_states(automaton)
+    return len(reachable) == len(automaton.states) and nerode_state_count(automaton) == len(
+        automaton.states
+    )
+
+
+def accepted_words_of_length(automaton: FiniteAutomaton, length: int) -> int:
+    """Return the number of accepted words of the given length.
+
+    The count is exact: a dynamic program tracks how many words reach each
+    state after each symbol.
+
+    Raises:
+        ValueError: If the automaton is invalid, or ``length`` is outside
+            ``0..MAX_WORD_LENGTH``.
+    """
+    automaton = _require_automaton(automaton)
+    length = _index(length, 0, "length")
+    if length > MAX_WORD_LENGTH:
+        raise ValueError(f"length must be at most {MAX_WORD_LENGTH}, got {length}")
+    counts = dict.fromkeys(automaton.states, 0)
+    counts[automaton.start] = 1
+    for _ in range(length):
+        next_counts = dict.fromkeys(automaton.states, 0)
+        for state, count in counts.items():
+            if count:
+                for symbol in automaton.alphabet:
+                    next_counts[automaton.step(state, symbol)] += count
+        counts = next_counts
+    return sum(counts[state] for state in automaton.accepting)
 
 
 # Finite learners ------------------------------------------------------------
@@ -1558,17 +1860,21 @@ __all__ = [
     "Concept",
     "Derivation",
     "FiniteAgent",
+    "FiniteAutomaton",
     "Game",
     "HalvingRun",
     "Instruction",
+    "accepted_words_of_length",
     "adversary_run",
     "agent_count",
     "agreement_probability",
     "all_inputs",
+    "automaton_count",
     "check_derivation",
     "closure",
     "consistent_with",
     "derive",
+    "distinguishing_word",
     "entails",
     "evaluate",
     "filter_space",
@@ -1588,6 +1894,7 @@ __all__ = [
     "is_closed",
     "is_formula",
     "is_game",
+    "is_minimal",
     "is_tautology",
     "learn_hypothesis",
     "leaf_payoffs",
@@ -1598,6 +1905,7 @@ __all__ = [
     "min_strategy_count",
     "minimax",
     "modus_ponens",
+    "nerode_state_count",
     "optimal_move",
     "predict",
     "predictions_at",
@@ -1605,6 +1913,7 @@ __all__ = [
     "prop_implication",
     "prop_variable",
     "reachable_state_count",
+    "reachable_states",
     "remaining_hypotheses",
     "restriction",
     "run_program",
@@ -1613,6 +1922,7 @@ __all__ = [
     "shatters",
     "strategy_value",
     "subformulas",
+    "transition_count",
     "truth_table",
     "unanimous_prediction",
     "union_bound",

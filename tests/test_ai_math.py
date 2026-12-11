@@ -8,24 +8,31 @@ import math
 import pytest
 
 from model.ai_math import (
+    MAX_AUTOMATON_STATES,
+    MAX_AUTOMATON_SYMBOLS,
     MAX_ENTAILMENT_VARIABLES,
     MAX_FEATURES,
     MAX_GAME_DEPTH,
     MAX_STRATEGY_PAIRS,
+    MAX_WORD_LENGTH,
     AdversaryRun,
     Derivation,
     FiniteAgent,
+    FiniteAutomaton,
     Game,
     HalvingRun,
     Instruction,
+    accepted_words_of_length,
     adversary_run,
     agent_count,
     agreement_probability,
     all_inputs,
+    automaton_count,
     check_derivation,
     closure,
     consistent_with,
     derive,
+    distinguishing_word,
     entails,
     evaluate,
     filter_space,
@@ -45,6 +52,7 @@ from model.ai_math import (
     is_closed,
     is_formula,
     is_game,
+    is_minimal,
     is_tautology,
     leaf_payoffs,
     learn_hypothesis,
@@ -55,6 +63,7 @@ from model.ai_math import (
     min_strategy_count,
     minimax,
     modus_ponens,
+    nerode_state_count,
     optimal_move,
     predict,
     predictions_at,
@@ -62,6 +71,7 @@ from model.ai_math import (
     prop_implication,
     prop_variable,
     reachable_state_count,
+    reachable_states,
     remaining_hypotheses,
     restriction,
     run_program,
@@ -70,6 +80,7 @@ from model.ai_math import (
     shatters,
     strategy_value,
     subformulas,
+    transition_count,
     truth_table,
     unanimous_prediction,
     union_bound,
@@ -269,6 +280,229 @@ def test_instruction_rejects_invalid_definitions(build: object) -> None:
     ],
 )
 def test_run_program_rejects_invalid_inputs(call: object) -> None:
+    with pytest.raises(ValueError):
+        call()  # type: ignore[operator]
+
+
+# Finite automata ------------------------------------------------------------
+
+
+def even_length_automaton() -> FiniteAutomaton:
+    """Accept words over one symbol whose length is even."""
+    return FiniteAutomaton(
+        ("even", "odd"),
+        ("a",),
+        (("even", "a", "odd"), ("odd", "a", "even")),
+        "even",
+        ("even",),
+    )
+
+
+def test_finite_automaton_runs_and_accepts() -> None:
+    automaton = even_length_automaton()
+    assert automaton.step("even", "a") == "odd"
+    assert automaton.step("odd", "a") == "even"
+    assert automaton.run(()) == "even"
+    assert automaton.run(("a", "a", "a")) == "odd"
+    assert automaton.accepts(()) is True
+    assert automaton.accepts(("a",)) is False
+    assert automaton.accepts(("a", "a")) is True
+    assert automaton.accepts(["a", "a", "a", "a"]) is True
+
+
+def test_automaton_count_matches_full_enumeration() -> None:
+    for n_states in (1, 2):
+        for n_symbols in (1, 2):
+            states = tuple(f"s{index}" for index in range(n_states))
+            symbols = tuple(f"a{index}" for index in range(n_symbols))
+            pairs = [(state, symbol) for state in states for symbol in symbols]
+            count = 0
+            for start in states:
+                for moves in itertools.product(states, repeat=len(pairs)):
+                    transition = tuple(
+                        (source, symbol, target)
+                        for (source, symbol), target in zip(pairs, moves, strict=True)
+                    )
+                    for size in range(n_states + 1):
+                        for accepting in itertools.combinations(states, size):
+                            FiniteAutomaton(states, symbols, transition, start, accepting)
+                            count += 1
+            assert count == automaton_count(n_states, n_symbols)
+            assert transition_count(n_states, n_symbols) == n_states ** (n_states * n_symbols)
+
+
+def test_reachable_states_and_minimality() -> None:
+    automaton = even_length_automaton()
+    assert reachable_states(automaton) == ("even", "odd")
+    assert nerode_state_count(automaton) == 2
+    assert is_minimal(automaton) is True
+
+    unreachable = FiniteAutomaton(
+        ("live", "dead"),
+        ("a",),
+        (("live", "a", "live"), ("dead", "a", "dead")),
+        "live",
+        ("dead",),
+    )
+    assert reachable_states(unreachable) == ("live",)
+    assert nerode_state_count(unreachable) == 1
+    assert is_minimal(unreachable) is False
+
+    equivalent = FiniteAutomaton(
+        ("p0", "p1", "p2"),
+        ("a",),
+        (("p0", "a", "p1"), ("p1", "a", "p2"), ("p2", "a", "p2")),
+        "p0",
+        ("p1", "p2"),
+    )
+    assert reachable_states(equivalent) == ("p0", "p1", "p2")
+    assert nerode_state_count(equivalent) == 2
+    assert is_minimal(equivalent) is False
+
+
+def test_distinguishing_words_are_shortest() -> None:
+    automaton = even_length_automaton()
+    assert distinguishing_word(automaton, "even", "odd") == ()
+    assert distinguishing_word(automaton, "even", "even") is None
+
+    late = FiniteAutomaton(
+        ("p", "q", "r"),
+        ("a",),
+        (("p", "a", "q"), ("q", "a", "r"), ("r", "a", "r")),
+        "p",
+        ("r",),
+    )
+    assert distinguishing_word(late, "p", "q") == ("a",)
+    assert distinguishing_word(late, "q", "r") == ()
+    assert distinguishing_word(late, "p", "p") is None
+
+    equivalent = FiniteAutomaton(
+        ("x", "y"),
+        ("a",),
+        (("x", "a", "x"), ("y", "a", "y")),
+        "x",
+        ("x", "y"),
+    )
+    assert distinguishing_word(equivalent, "x", "y") is None
+
+
+def test_accepted_words_of_length_counts_exactly() -> None:
+    automaton = even_length_automaton()
+    assert [accepted_words_of_length(automaton, n) for n in range(6)] == [
+        1,
+        0,
+        1,
+        0,
+        1,
+        0,
+    ]
+    all_words = FiniteAutomaton(
+        ("s",),
+        ("a", "b"),
+        (("s", "a", "s"), ("s", "b", "s")),
+        "s",
+        ("s",),
+    )
+    assert accepted_words_of_length(all_words, 0) == 1
+    assert accepted_words_of_length(all_words, 5) == 32
+    empty = FiniteAutomaton(
+        ("s",),
+        ("a",),
+        (("s", "a", "s"),),
+        "s",
+        (),
+    )
+    assert accepted_words_of_length(empty, 4) == 0
+
+
+@pytest.mark.parametrize(
+    "call",
+    [
+        lambda: FiniteAutomaton(["s"], ("a",), (("s", "a", "s"),), "s", ()),  # type: ignore[arg-type]
+        lambda: FiniteAutomaton(("s",), ["a"], (("s", "a", "s"),), "s", ()),  # type: ignore[arg-type]
+        lambda: FiniteAutomaton(("s",), ("a",), [("s", "a", "s")], "s", ()),  # type: ignore[arg-type]
+        lambda: FiniteAutomaton((), ("a",), (), "", ()),
+        lambda: FiniteAutomaton(("s",), (), (), "s", ()),
+        lambda: FiniteAutomaton((1,), ("a",), ((1, "a", 1),), 1, ()),  # type: ignore[arg-type]
+        lambda: FiniteAutomaton(("s",), (1,), (("s", 1, "s"),), "s", ()),  # type: ignore[arg-type]
+        lambda: FiniteAutomaton(("s", "s"), ("a",), (("s", "a", "s"),), "s", ()),
+        lambda: FiniteAutomaton(("s",), ("a", "a"), (("s", "a", "s"),), "s", ()),
+        lambda: FiniteAutomaton(
+            tuple(f"s{index}" for index in range(MAX_AUTOMATON_STATES + 1)),
+            ("a",),
+            (),
+            "s0",
+            (),
+        ),
+        lambda: FiniteAutomaton(
+            ("s",),
+            tuple(f"a{index}" for index in range(MAX_AUTOMATON_SYMBOLS + 1)),
+            (),
+            "s",
+            (),
+        ),
+        lambda: FiniteAutomaton(("s",), ("a",), (("s", "a"),), "s", ()),  # type: ignore[arg-type]
+        lambda: FiniteAutomaton(("s",), ("a",), ((1, "a", "s"),), "s", ()),  # type: ignore[arg-type]
+        lambda: FiniteAutomaton(("s",), ("a",), (("s", 1, "s"),), "s", ()),  # type: ignore[arg-type]
+        lambda: FiniteAutomaton(("s",), ("a",), (("s", "a", 1),), "s", ()),  # type: ignore[arg-type]
+        lambda: FiniteAutomaton(("s",), ("a",), (("t", "a", "s"),), "s", ()),
+        lambda: FiniteAutomaton(("s",), ("a",), (("s", "b", "s"),), "s", ()),
+        lambda: FiniteAutomaton(("s",), ("a",), (("s", "a", "t"),), "s", ()),
+        lambda: FiniteAutomaton(("s",), ("a", "b"), (("s", "a", "s"), ("s", "a", "s")), "s", ()),
+        lambda: FiniteAutomaton(("s", "t"), ("a",), (("s", "a", "s"),), "s", ()),
+        lambda: FiniteAutomaton(("s",), ("a",), (("s", "a", "s"),), "t", ()),
+        lambda: FiniteAutomaton(("s",), ("a",), (("s", "a", "s"),), 1, ()),  # type: ignore[arg-type]
+        lambda: FiniteAutomaton(("s",), ("a",), (("s", "a", "s"),), "s", ["s"]),  # type: ignore[arg-type]
+        lambda: FiniteAutomaton(("s",), ("a",), (("s", "a", "s"),), "s", (1,)),  # type: ignore[arg-type]
+        lambda: FiniteAutomaton(("s",), ("a",), (("s", "a", "s"),), "s", ("s", "s")),
+        lambda: FiniteAutomaton(("s",), ("a",), (("s", "a", "s"),), "s", ("t",)),
+    ],
+)
+def test_automaton_validation_rejects_bad_inputs(call: object) -> None:
+    with pytest.raises(ValueError):
+        call()  # type: ignore[operator]
+
+
+def test_automaton_methods_reject_bad_inputs() -> None:
+    automaton = even_length_automaton()
+    with pytest.raises(ValueError):
+        automaton.step("missing", "a")
+    with pytest.raises(ValueError):
+        automaton.step("even", "missing")
+    with pytest.raises(ValueError):
+        automaton.run("aa")
+    with pytest.raises(ValueError):
+        automaton.run(5)  # type: ignore[arg-type]
+    with pytest.raises(ValueError):
+        automaton.run(("a", "missing"))
+
+
+@pytest.mark.parametrize(
+    "call",
+    [
+        lambda: automaton_count(0, 1),
+        lambda: automaton_count(MAX_AUTOMATON_STATES + 1, 1),
+        lambda: automaton_count(True, 1),
+        lambda: automaton_count(1.0, 1),
+        lambda: automaton_count(1, 0),
+        lambda: automaton_count(1, MAX_AUTOMATON_SYMBOLS + 1),
+        lambda: transition_count(0, 1),
+        lambda: transition_count(1, 0),
+        lambda: reachable_states("bad"),
+        lambda: nerode_state_count("bad"),
+        lambda: is_minimal("bad"),
+        lambda: accepted_words_of_length("bad", 0),
+        lambda: accepted_words_of_length(even_length_automaton(), -1),
+        lambda: accepted_words_of_length(even_length_automaton(), True),
+        lambda: accepted_words_of_length(even_length_automaton(), MAX_WORD_LENGTH + 1),
+        lambda: distinguishing_word("bad", "even", "odd"),
+        lambda: distinguishing_word(even_length_automaton(), "missing", "odd"),
+        lambda: distinguishing_word(even_length_automaton(), 1, "odd"),
+        lambda: distinguishing_word(even_length_automaton(), "even", "missing"),
+        lambda: distinguishing_word(even_length_automaton(), "even", 1),
+    ],
+)
+def test_automaton_functions_reject_bad_inputs(call: object) -> None:
     with pytest.raises(ValueError):
         call()  # type: ignore[operator]
 

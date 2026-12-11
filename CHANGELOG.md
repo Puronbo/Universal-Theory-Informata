@@ -32,7 +32,10 @@ All notable changes to this project are documented here. The format follows
   a nonnegative Landauer bound.
 - `model/ai_math.py`: the finite core behind "AI is math and math is AI" —
   finite agents as functions, finite programs as strings, a five-opcode stack
-  interpreter, finite Boolean hypothesis classes searched for consistency,
+  interpreter, deterministic finite automata with exact run, reachability,
+  product-automaton distinguishing words, Myhill-Nerode state counts, minimality
+  checks, and exact accepted-word counts, finite Boolean hypothesis classes
+  searched for consistency,
   the exact version space and its disagreement limit, the finite-class union
   bound and its sample complexity, the halving mistake bound and its matching
   adversary, the exact identification sample count, the reachable version-space
@@ -45,8 +48,10 @@ All notable changes to this project are documented here. The format follows
   cross-check, with `AI_MATH.md` and a deterministic example. The identity claim
   itself is labelled as interpretation.
 - `lean/Model/AIMath.lean`: Lean mirror of the finite counts — agents
-  (`card_agents`), programs (`card_programs`), Boolean hypotheses
-  (`card_hypotheses`), associativity of composition (`compose_assoc`),
+  (`card_agents`), programs (`card_programs`), automata
+  (`card_transition_tables`, `card_automata`, `runTable_append`), Boolean
+  hypotheses (`card_hypotheses`), associativity of composition
+  (`compose_assoc`),
   soundness of modus ponens (`Formula.mp_sound`), the halving step
   (`halving_card`), truth-table extensionality (`hypothesis_ext`), the input
   count (`card_inputs`), the partial-labeling count

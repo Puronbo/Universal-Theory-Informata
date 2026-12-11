@@ -67,7 +67,7 @@ Matplotlib in `plotting` (lazy, inside functions).
 | `phase.py` | Complex phase, observable intensity, wavelength/wavenumber | **grounded** (standard complex arithmetic) |
 | `pi_intersection.py` | Archimedes' nested rational intervals whose intersection is `{pi}` | **grounded** (exact rational enclosures) |
 | `info_recycling.py` | Permutation invariance, reset accounting, Landauer bound, mutual information | **grounded** (standard finite information theory; the death reading is interpretation) |
-| `ai_math.py` | Finite agents, finite truth-table learning, finite concept capacity by shattering, checked propositional derivations, finite truth-table entailment, and finite game planning | **grounded** (standard finite functions and proof checking; the identity slogan is interpretation) |
+| `ai_math.py` | Finite agents, finite automata, finite truth-table learning, finite concept capacity by shattering, checked propositional derivations, finite truth-table entailment, and finite game planning | **grounded** (standard finite functions and proof checking; the identity slogan is interpretation) |
 | `superoperator.py` | Liouvillian, commutant zero modes, resolvent, truncated oscillator | **grounded** (standard linear algebra) |
 | `symmetry_breaking.py` | Double-well potential, minima, curvature, toy vev | **toy** (classical mechanism) |
 | `spacebar.py` | Candidate parameters of the press: proper time, phase, ticks, mass shell | **grounded** (standard kinematics) |
@@ -278,7 +278,10 @@ are in `DEATH_RECYCLING.md`.
 
 `model.ai_math` gives the finite core behind "AI is math and math is AI". A
 deterministic agent is a function from a finite state set to a finite action
-set, so there are \(|A|^{|S|}\) of them. A Boolean hypothesis on \(n\) features
+set, so there are \(|A|^{|S|}\) of them. A deterministic finite automaton is a
+finite transition table, and running a word is a fold; its reachable states,
+distinguishing words, and Myhill-Nerode classes are all finite searches. A
+Boolean hypothesis on \(n\) features
 is a truth table, so there are \(2^{2^n}\), and learning is a finite search for
 a consistent table. A concept class's capacity is measured by finite shattering:
 a class that shatters \(m\) inputs has at least \(2^m\) members, and the full
@@ -327,6 +330,7 @@ identities, and the antithesis contrast (`involution_involutive`,
 `shannonEntropy_perm`, `shannonEntropy_reset`, `erasureLedger_total`, and
 `landauerEnergy_nonneg`; plus the finite function counts and composition
 laws in `Model.AIMath`: `card_agents`, `compose_assoc`, `card_programs`,
+`card_transition_tables`, `card_automata`, `runTable_append`,
 `card_inputs`, `card_partial_labelings`, `card_hypotheses`,
 `card_le_of_shatters`, `shatters_univ`, `shatters_mono`,
 `Formula.mp_sound`, `Formula.subset_step`, `Formula.step_mono`,

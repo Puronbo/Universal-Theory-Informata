@@ -11,6 +11,9 @@ and `AI_MATH.md`:
 * an agent is a function `α → β`, so there are `|β| ^ |α|` of them;
 * endomorphism composition is associative;
 * a program of length `n` over `k` symbols is a function `Fin n → Fin k`;
+* a deterministic automaton has `n ^ (n * k) * 2 ^ n` instances on `n` states
+  and `k` symbols with a fixed start state, and running a concatenation runs
+  the pieces in order;
 * a Boolean hypothesis on `n` features is a function `(Fin n → Bool) → Bool`;
 * a class that shatters `m` inputs has at least `2^m` members; the full class
   shatters every set and shattering is downward closed;
@@ -45,6 +48,37 @@ theorem card_programs (k n : ℕ) :
     Fintype.card (Program k n) = k ^ n := by
   rw [Fintype.card_fun]
   simp
+
+/-- A deterministic transition table on `n` states and `k` symbols. -/
+abbrev TransitionTable (n k : ℕ) := Fin n × Fin k → Fin n
+
+/-- The number of transition tables is `n ^ (n * k)`. -/
+theorem card_transition_tables (n k : ℕ) :
+    Fintype.card (TransitionTable n k) = n ^ (n * k) := by
+  rw [Fintype.card_fun, Fintype.card_prod, Fintype.card_fin, Fintype.card_fin]
+
+/-- The number of automata with a fixed start state is the number of transition
+tables times the number of accepting sets: `n ^ (n * k) * 2 ^ n`. -/
+theorem card_automata (n k : ℕ) :
+    Fintype.card (TransitionTable n k × Finset (Fin n)) =
+      n ^ (n * k) * 2 ^ n := by
+  rw [Fintype.card_prod, card_transition_tables, Fintype.card_finset,
+    Fintype.card_fin]
+
+/-- Run a transition table from a state on a word. -/
+def runTable (δ : TransitionTable n k) (q : Fin n) : List (Fin k) → Fin n
+  | [] => q
+  | a :: w => runTable δ (δ (q, a)) w
+
+/-- Running a concatenation is running the pieces in order. -/
+theorem runTable_append (δ : TransitionTable n k) (q : Fin n)
+    (u v : List (Fin k)) :
+    runTable δ q (u ++ v) = runTable δ (runTable δ q u) v := by
+  induction u generalizing q with
+  | nil => rfl
+  | cons a u ih =>
+      simp only [List.cons_append, runTable]
+      exact ih (δ (q, a))
 
 /-- A Boolean hypothesis on `n` features. -/
 abbrev Hypothesis (n : ℕ) := (Fin n → Bool) → Bool

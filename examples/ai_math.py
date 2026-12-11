@@ -18,12 +18,16 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from model.ai_math import (
     FiniteAgent,
+    FiniteAutomaton,
     Instruction,
+    accepted_words_of_length,
     adversary_run,
     agent_count,
+    automaton_count,
     check_derivation,
     closure,
     derive,
+    distinguishing_word,
     entails,
     filter_space,
     formula_universe,
@@ -37,6 +41,7 @@ from model.ai_math import (
     hypothesis_count,
     identification_samples,
     is_closed,
+    is_minimal,
     is_tautology,
     leaf_payoffs,
     learn_hypothesis,
@@ -44,6 +49,7 @@ from model.ai_math import (
     max_strategy_count,
     min_node,
     minimax,
+    nerode_state_count,
     optimal_move,
     predict,
     predictions_at,
@@ -97,6 +103,22 @@ def main() -> None:
     )
     print(f"program       {program}")
     print(f"run(5)        {run_program(program, 5)}")
+    print()
+
+    print("== an automaton is a finite transition function ==")
+    even = FiniteAutomaton(
+        ("even", "odd"),
+        ("a",),
+        (("even", "a", "odd"), ("odd", "a", "even")),
+        "even",
+        ("even",),
+    )
+    print(f"automata      {automaton_count(2, 1)}")
+    print(f"accepts aaaa  {even.accepts(('a', 'a', 'a', 'a'))}")
+    print(f"distinguish   {distinguishing_word(even, 'even', 'odd')}")
+    print(f"nerode        {nerode_state_count(even)}")
+    print(f"minimal       {is_minimal(even)}")
+    print(f"accepted len5 {accepted_words_of_length(even, 5)}")
     print()
 
     print("== a learner searches a finite truth-table class ==")
@@ -242,6 +264,7 @@ def main() -> None:
 
     print("== the shared shape ==")
     print("agent    : finite function S -> A, composed as a function")
+    print("machine  : finite transition table, folded over a word")
     print("learner  : finite truth table, found by finite search")
     print("capacity : finite shattered set, counted by restrictions")
     print("proof    : finite derivation, found by finite search and checked")

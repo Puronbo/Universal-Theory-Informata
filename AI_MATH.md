@@ -70,6 +70,49 @@ updates a finite stack, so a bounded run is a deterministic finite computation.
 A program therefore denotes a partial function from integers to integers; the
 interpreter is one more finite function on finite data.
 
+### 2.1 A machine is a finite transition function
+
+A deterministic finite automaton is another finite function. With \(n\) states,
+a \(k\)-symbol alphabet, transition \(\delta:Q\times\Sigma\to Q\), start
+\(q_0\), and accepting set \(F\subseteq Q\), every component is finite. The
+number of transition tables is
+
+\[
+n^{nk},
+\]
+
+and with a fixed start state there are
+
+\[
+n^{nk}\cdot 2^n
+\]
+
+automata, because any subset may be accepting. `transition_count` and
+`automaton_count` return these counts; `automaton_count` also counts the \(n\)
+possible start states. Tests enumerate every automaton on one and two states and
+match the formula exactly. The Lean mirror proves the fixed-start count as
+`card_automata`.
+
+`FiniteAutomaton.run` folds \(\delta\) over a word, and `accepts` tests whether
+the final state is accepting. Running a concatenation runs the pieces in order;
+Lean records this as `runTable_append`.
+
+The finite language invariants are also checked:
+
+- `reachable_states` computes the states reachable from the start by breadth-first
+  search.
+- `distinguishing_word(p, q)` runs the product automaton of the machine with
+  itself and returns a shortest word that separates two states, or `None`. The
+  product has at most \(n^2\) pairs, so the search terminates.
+- `nerode_state_count` counts the Myhill-Nerode classes of reachable states, and
+  `is_minimal` checks that every state is reachable and no two are equivalent.
+- `accepted_words_of_length(n)` counts accepted words of length \(n\) exactly by
+  dynamic programming, for \(n\le\) `MAX_WORD_LENGTH`.
+
+The model is deliberately narrow: deterministic automata only, with at most
+`MAX_AUTOMATON_STATES` states and `MAX_AUTOMATON_SYMBOLS` symbols. Nondeterminism,
+\(\varepsilon\)-moves, and infinite words are not covered.
+
 ## 3. Learning is a finite search
 
 A Boolean hypothesis on \(n\) features is a function
@@ -372,6 +415,7 @@ The sections share one shape:
 |---|---|---|
 | Agent | policy \(S\to A\) | composition |
 | Program | string \(\{1,\dots,n\}\to\{1,\dots,k\}\) | stack-machine execution |
+| Automaton | transition table \(Q\times\Sigma\to Q\) | fold over a word |
 | Learner | truth table | search for consistency |
 | Halving learner | version space | majority vote and elimination |
 | Adversary | partial labeling | reveal the opposite label |
@@ -397,6 +441,11 @@ with different status labels.
   \(|A|^{|S|}\) of them.
 - A program of length \(n\) over \(k\) symbols is a finite string, and there
   are \(k^n\) of them.
+- A deterministic automaton on \(n\) states and \(k\) symbols is a finite
+  transition table; there are \(n^{nk}\) tables and \(n^{nk}\cdot 2^n\)
+  automata with a fixed start state.
+- Running a word is a finite fold, and running a concatenation is running the
+  pieces in order.
 - A bounded stack-machine run is a deterministic finite computation.
 - A Boolean hypothesis on \(n\) features is a truth table, and there are
   \(2^{2^n}\) of them.
@@ -413,6 +462,11 @@ with different status labels.
   leave at least two candidates.
 - The learner has exactly \(3^{2^n}\) reachable version spaces, so it is a
   finite-state process.
+- Two automaton states are distinguished by a shortest word found in the
+  product automaton, and the Myhill-Nerode classes of reachable states are
+  counted exactly.
+- The number of accepted words of each finite length is computed exactly by
+  dynamic programming.
 - A class that shatters \(m\) inputs has at least \(2^m\) members.
 - The full truth-table class shatters every set of inputs, so its VC dimension
   is \(2^n\).
@@ -446,6 +500,9 @@ with different status labels.
   the gap from \(A\) to \(A\to A\) is explicit.
 - That a learner generalizes beyond the finite hypothesis class. Consistency
   with samples is not a guarantee about unseen inputs.
+- That the automaton model covers nondeterminism, \(\varepsilon\)-moves,
+  infinite words, or minimization beyond the finite state count. It covers
+  deterministic finite automata on finite words.
 - That the module formalizes the Sauer-Shelah inequality or a probabilistic
   generalization bound. It enumerates finite growth and checks the bound on
   small classes; the probability statement is out of scope.
@@ -475,6 +532,13 @@ with different status labels.
   Probability and Its Applications* 16, 264–280. (Shattering and capacity.)
 - Sauer, N. (1972). "On the Density of Families of Sets." *Journal of
   Combinatorial Theory, Series A* 13, 145–147. (The growth bound.)
+- Hopcroft, J. E., Motwani, R., and Ullman, J. D. (2006). *Introduction to
+  Automata Theory, Languages, and Computation*. 3rd ed. Pearson.
+  (Deterministic automata, product construction, and minimization.)
+- Myhill, J. (1957). "Finite Automata and the Representation of Events."
+  *WADD Technical Report* 57-624, 112–137. (State equivalence.)
+- Nerode, A. (1958). "Linear Automaton Transformations." *Proceedings of the
+  American Mathematical Society* 9, 541–544. (The Myhill-Nerode equivalence.)
 - Zermelo, E. (1913). "Über eine Anwendung der Mengenlehre auf die Theorie des
   Schachspiels." *Proceedings of the Fifth International Congress of
   Mathematicians* 2, 501–504. (Backward induction in finite games.)
