@@ -26,6 +26,7 @@ def test_timeline_reached():
 
 def test_years_since_anchor():
     assert abs(years_since_anchor(date(2001, 10, 26)) - 1.0) < 0.01
+    assert years_since_anchor() > 0.0
 
 
 def test_logistic_fixed_point():

@@ -4,6 +4,7 @@ import math
 
 import pytest
 
+import model.prized_problems as prized
 from model import collatz_spine_check, collatz_spine_sum, goldbach_check, zeta_partial
 
 
@@ -39,6 +40,15 @@ def test_goldbach_rejects_small_and_odd():
     assert not goldbach_check(2)
     assert not goldbach_check(3)
     assert not goldbach_check(101)
+
+
+def test_primes_below_small_bound_is_empty():
+    assert prized._primes_below(2) == ()
+
+
+def test_goldbach_reports_false_without_a_pair(monkeypatch):
+    monkeypatch.setattr(prized, "_primes_below", lambda n: (2, 7))
+    assert prized.goldbach_check(10) is False
 
 
 def test_goldbach_cache_is_reused():

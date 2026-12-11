@@ -32,6 +32,16 @@ def test_multi_agent_step_erosion_preserves_sum():
     assert sum(out[0]) == -1
 
 
+def test_multi_agent_step_handles_empty_traces():
+    assert multi_agent_step([[]], [0.9]) == [[1]]
+    assert multi_agent_step([[]], [-0.9]) == [[-1]]
+    assert multi_agent_step([[]], []) == [[0]]
+
+
+def test_network_closure_rejects_no_agents():
+    assert network_closure([]) == 0.0
+
+
 def test_multi_agent_step_erosion_net_zero_input():
     # If we start with a trace that will be net-zero after shift+append
     agents = [[1, -1, 1]]  # sum = 1

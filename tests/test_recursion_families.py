@@ -65,6 +65,17 @@ def test_fractal_dimension():
     assert 0.0 <= d2 <= 2.0
 
 
+def test_fractal_dimension_empty_and_single_box():
+    assert fractal_dimension([]) == 0.0
+    assert fractal_dimension([(0.5, 0.5)], box_sizes=[0.5]) == 0.0
+
+
+def test_julia_fractal_dimension_accepts_explicit_box_sizes():
+    d = julia_fractal_dimension(0 + 0j, box_sizes=[0.5, 0.25], grid_n=8)
+    assert isinstance(d, float)
+    assert 0.0 <= d <= 2.5
+
+
 def test_rg_flow_trajectory():
     traj = rg_flow_trajectory(10.0, target=0.0, steps=5, lr=0.5)
     assert len(traj) == 6

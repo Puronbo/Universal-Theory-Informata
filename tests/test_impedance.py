@@ -38,3 +38,10 @@ def test_grokking_delay():
 def test_planck_refresh_rate():
     assert planck_refresh_rate() > 1e43
     assert abs(planck_refresh_rate() - 1.0 / PLANCK_TIME) < 1e-12
+
+
+def test_impedance_module_exposes_its_own_refresh_rate():
+    import model.impedance as impedance
+
+    assert impedance.planck_refresh_rate() > 1e43
+    assert abs(impedance.planck_refresh_rate() - 1.0 / impedance.PLANCK_TIME) < 1e-12

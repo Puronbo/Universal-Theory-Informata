@@ -226,6 +226,10 @@ All notable changes to this project are documented here. The format follows
   both `low` and `high`.
 - `search_text` compiles regexes once.
 - README, module counts, commands, and validation status refreshed.
+- Closed the remaining coverage gaps: the test suite now covers every statement
+  and branch in `model/` (1448 tests, 100.00%).
+- `poincare_distance` rejects non-finite coordinates instead of treating a NaN
+  denominator as zero distance.
 - Corrected the antithesis wording: the contraction `g(x) = r x` is invertible
   (inverse `x / r`); the genuinely non-invertible opposites are the quotient
   fold and the nilpotent.

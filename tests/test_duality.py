@@ -2,6 +2,7 @@
 
 import pytest
 
+import model.duality as duality
 from model import DUAL_PAIRS, DualPair, all_poles, dual_of, dual_pair, dual_pairs
 
 
@@ -69,6 +70,13 @@ def test_unknown_pole_is_rejected():
         dual_of("visible")
     with pytest.raises(ValueError):
         DualPair("x", "a", "b").other("c")
+
+
+def test_ambiguous_pole_is_rejected(monkeypatch):
+    pairs = (DualPair("one", "x", "y"), DualPair("two", "x", "z"))
+    monkeypatch.setattr(duality, "DUAL_PAIRS", pairs)
+    with pytest.raises(ValueError, match="ambiguous"):
+        dual_of("x")
 
 
 def test_duals_are_case_sensitive():

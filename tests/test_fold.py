@@ -113,6 +113,12 @@ def test_fold_from_log_rejects_overflow():
         fold_from_log(1000.0)
 
 
+def test_fold_from_log_rejects_two_cosh_overflow():
+    # cosh(709.8) is finite, but 2*cosh(709.8) overflows to infinity.
+    with pytest.raises(ValueError):
+        fold_from_log(709.8)
+
+
 @pytest.mark.parametrize(
     ("x", "y"),
     [(2.0, 3.0), (0.5, 4.0), (1.25, 0.8), (10.0, 10.0)],

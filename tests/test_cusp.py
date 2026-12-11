@@ -51,6 +51,11 @@ def test_cusp_edge_case_p_zero():
     assert 2.0 in real_roots
 
 
+def test_cusp_zero_parameters_have_a_triple_root():
+    roots = cusp_roots(0.0, 0.0)
+    assert all(abs(root) < 1e-12 for root in roots)
+
+
 def test_bifurcation_value():
     assert bifurcation_value(0, 0) == 0
     assert bifurcation_value(1, 0) == 8

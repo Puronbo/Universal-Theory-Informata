@@ -23,6 +23,17 @@ def test_python_m_model_timeline(monkeypatch, capsys):
     assert "milestone_date" in capsys.readouterr().out
 
 
+def test_importing_the_entry_point_does_not_run_main():
+    import importlib
+
+    import model.__main__ as entry
+
+    # Reloading as a plain module exercises the false side of the
+    # ``if __name__ == "__main__"`` guard.
+    importlib.reload(entry)
+    assert callable(entry.main)
+
+
 def test_validate_subcommand_runs_from_any_cwd(monkeypatch, tmp_path):
     monkeypatch.chdir(tmp_path)
     monkeypatch.setattr(sys, "argv", ["model", "validate"])

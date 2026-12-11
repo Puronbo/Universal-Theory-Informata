@@ -317,6 +317,8 @@ def test_invalid_sizes_and_scalars_are_rejected():
     with pytest.raises(ValueError):
         diagonal([])
     with pytest.raises(ValueError):
+        diagonal([math.inf])
+    with pytest.raises(ValueError):
         matscale(complex(math.inf, 0.0), identity(2))
 
 

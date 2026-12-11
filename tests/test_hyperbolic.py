@@ -24,3 +24,8 @@ def test_c0_center():
 def test_poincare_distance_invalid():
     with pytest.raises(ValueError):
         poincare_distance((1.0, 0.0), (0.0, 0.0))
+
+
+def test_poincare_distance_rejects_non_finite_points():
+    with pytest.raises(ValueError):
+        poincare_distance((float("nan"), 0.0), (0.0, 0.0))

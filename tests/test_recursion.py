@@ -18,6 +18,11 @@ def test_iterate_no_converge_finite():
     assert steps == 5
 
 
+def test_iterate_stops_on_non_finite_value():
+    x, steps, converged, cycle = iterate(lambda _: float("inf"), 2.0)
+    assert (x, steps, converged, cycle) == (2.0, 1, False, 0)
+
+
 def test_iterate_cycle_detection():
     # f(x)=1-x cycles with period 2
     x, steps, conv, cyc = iterate(lambda v: 1.0 - v, 0.0, detect_cycle=True)
@@ -28,11 +33,15 @@ def test_iterate_cycle_detection():
 def test_purge_flat():
     assert purge_if_flat([1.0, 1.0])
     assert not purge_if_flat([1.0, 2.0])
+    assert not purge_if_flat([])
+    assert not purge_if_flat([0.0])
 
 
 def test_purge_derivative():
     assert purge_derivative([1.0, 1.0, 1.0])
     assert not purge_derivative([1.0, 2.0, 3.0])
+    assert not purge_derivative([])
+    assert not purge_derivative([0.0])
 
 
 def test_canvas_energy():

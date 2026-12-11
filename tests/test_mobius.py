@@ -67,6 +67,13 @@ def test_identity_detection_is_projective():
     assert not Mobius.inversion().is_identity()
 
 
+def test_is_identity_rejects_an_all_zero_matrix():
+    degenerate = Mobius(1, 0, 0, 1)
+    for name in ("a", "b", "c", "d"):
+        object.__setattr__(degenerate, name, 0.0)
+    assert degenerate.is_identity() is False
+
+
 def test_fixed_points_of_nonzero_c():
     # z -> (2z + 1) / (z + 2) has fixed points +/-1.
     roots = sorted(Mobius(2, 1, 1, 2).fixed_points(), key=lambda z: z.real)

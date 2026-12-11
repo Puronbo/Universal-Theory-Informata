@@ -53,6 +53,17 @@ def test_contract_rejects_non_finite(x):
         contract(x)
 
 
+@pytest.mark.parametrize("x", [math.inf, -math.inf, math.nan])
+def test_contract_orbit_rejects_non_finite_start(x):
+    with pytest.raises(ValueError):
+        contract_orbit(x, 1)
+
+
+def test_translation_step():
+    assert translation(2.0, 3.0) == 5.0
+    assert translation(-1.0, 0.5) == -0.5
+
+
 def test_orbits_reject_negative_steps():
     with pytest.raises(ValueError):
         contract_orbit(1.0, -1)

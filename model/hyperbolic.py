@@ -19,7 +19,8 @@ def poincare_distance(u: Sequence[float], v: Sequence[float]) -> float:
     diff = [u[i] - v[i] for i in range(len(u))]
     ndiff = _norm(diff)
     denom = (1 - nu * nu) * (1 - nv * nv)
-    if denom <= 0:
+    # This also rejects non-finite coordinates, whose norm is NaN.
+    if not denom > 0:
         raise ValueError("degenerate denominator")
     arg = 1.0 + 2.0 * (ndiff * ndiff) / denom
     # arccosh
