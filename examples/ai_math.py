@@ -54,6 +54,7 @@ from model.ai_math import (
     mealy_table_count,
     min_node,
     minimax,
+    minimize_automaton,
     nerode_state_count,
     optimal_move,
     predict,
@@ -124,6 +125,22 @@ def main() -> None:
     print(f"nerode        {nerode_state_count(even)}")
     print(f"minimal       {is_minimal(even)}")
     print(f"accepted len5 {accepted_words_of_length(even, 5)}")
+    redundant = FiniteAutomaton(
+        ("e0", "e1", "dead"),
+        ("a", "b"),
+        (
+            ("e0", "a", "e1"),
+            ("e0", "b", "e0"),
+            ("e1", "a", "e0"),
+            ("e1", "b", "e1"),
+            ("dead", "a", "dead"),
+            ("dead", "b", "dead"),
+        ),
+        "e0",
+        ("e0", "e1"),
+    )
+    minimal = minimize_automaton(redundant)
+    print(f"minimized     {len(redundant.states)} -> {len(minimal.states)} states")
     print()
 
     print("== a transducer emits while it moves ==")

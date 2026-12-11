@@ -5,14 +5,15 @@ part that is a stance:
 
 - **Exact part.** A deterministic agent with finitely many states and actions is
   a finite function. A deterministic automaton is a finite transition table, and
-  running it is a finite fold. A deterministic transducer is a pair of finite
-  tables, one for the next state and one for the emitted symbol; running it
-  emits while it folds. A finite learner searches a finite class of
-  functions, and its capacity is measured by finite shattering. A proof is a
-  finite sequence checked by a finite procedure, and finding one is a finite
-  search; entailment is a finite truth-table check. A finite game tree is valued
-  by structural recursion, and its pure strategies form a finite product. All
-  are finite mathematical objects.
+  running it is a finite fold; its Myhill-Nerode quotient is a finite partition,
+  so the minimal machine is a finite object too. A deterministic transducer is
+  a pair of finite tables, one for the next state and one for the emitted
+  symbol; running it emits while it folds. A finite learner searches a finite
+  class of functions, and its capacity is measured by finite shattering. A proof
+  is a finite sequence checked by a finite procedure, and finding one is a
+  finite search; entailment is a finite truth-table check. A finite game tree is
+  valued by structural recursion, and its pure strategies form a finite product.
+  All are finite mathematical objects.
 - **Interpretive part.** Calling that shared structure "AI" or "mathematics" is
   a choice of vocabulary. Nothing here claims that a program understands, that
   mathematics is conscious, or that the two words are synonyms in every sense.
@@ -500,15 +501,8 @@ def distinguishing_word(
     return None
 
 
-def nerode_state_count(automaton: FiniteAutomaton) -> int:
-    """Return the number of Myhill-Nerode classes of reachable states.
-
-    Two reachable states are equivalent when no word distinguishes them. The
-    number of classes is the size of the minimal automaton for the language.
-
-    Raises:
-        ValueError: If ``automaton`` is not a finite automaton.
-    """
+def _nerode_classes(automaton: FiniteAutomaton) -> list[tuple[str, ...]]:
+    """Return the Myhill-Nerode classes of reachable states, in discovery order."""
     automaton = _require_automaton(automaton)
     classes: list[list[str]] = []
     for state in reachable_states(automaton):
@@ -518,7 +512,52 @@ def nerode_state_count(automaton: FiniteAutomaton) -> int:
                 break
         else:
             classes.append([state])
-    return len(classes)
+    return [tuple(group) for group in classes]
+
+
+def nerode_state_count(automaton: FiniteAutomaton) -> int:
+    """Return the number of Myhill-Nerode classes of reachable states.
+
+    Two reachable states are equivalent when no word distinguishes them. The
+    number of classes is the size of the minimal automaton for the language.
+
+    Raises:
+        ValueError: If ``automaton`` is not a finite automaton.
+    """
+    return len(_nerode_classes(automaton))
+
+
+def minimize_automaton(automaton: FiniteAutomaton) -> FiniteAutomaton:
+    """Return a minimal deterministic automaton for the same language.
+
+    The construction quotients the reachable states by Myhill-Nerode
+    equivalence. Unreachable states are dropped, equivalent states are merged,
+    and the result has exactly :func:`nerode_state_count` states. The result is
+    deterministic and total over the same alphabet.
+
+    Raises:
+        ValueError: If ``automaton`` is not a finite automaton.
+    """
+    automaton = _require_automaton(automaton)
+    classes = _nerode_classes(automaton)
+    names = {state: f"m{index}" for index, group in enumerate(classes) for state in group}
+    states = tuple(f"m{index}" for index in range(len(classes)))
+    transition: list[tuple[str, str, str]] = []
+    for index, group in enumerate(classes):
+        representative = group[0]
+        for symbol in automaton.alphabet:
+            target = automaton.step(representative, symbol)
+            transition.append((f"m{index}", symbol, names[target]))
+    accepting = tuple(
+        f"m{index}" for index, group in enumerate(classes) if group[0] in automaton.accepting
+    )
+    return FiniteAutomaton(
+        states,
+        automaton.alphabet,
+        tuple(transition),
+        names[automaton.start],
+        accepting,
+    )
 
 
 def is_minimal(automaton: FiniteAutomaton) -> bool:
@@ -2222,6 +2261,7 @@ __all__ = [
     "min_node",
     "min_strategy_count",
     "minimax",
+    "minimize_automaton",
     "modus_ponens",
     "modus_ponens_step",
     "nerode_state_count",

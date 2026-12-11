@@ -109,6 +109,15 @@ The finite language invariants are also checked:
 - `accepted_words_of_length(n)` counts accepted words of length \(n\) exactly by
   dynamic programming, for \(n\le\) `MAX_WORD_LENGTH`.
 
+`minimize_automaton` constructs the quotient. It keeps only reachable states,
+merges Myhill-Nerode equivalent states, and returns a total deterministic
+automaton with exactly `nerode_state_count` states. Tests check that it accepts
+the same words as the original for all words up to a fixed length, that a
+second pass reaches the same size, and that no unreachable or equivalent states
+remain. The Lean mirror proves that the quotient has at most \(n\) states
+(`natCard_nerode_quotient_le`); the partition refinement itself is checked in
+Python.
+
 The model is deliberately narrow: deterministic automata only, with at most
 `MAX_AUTOMATON_STATES` states and `MAX_AUTOMATON_SYMBOLS` symbols. Nondeterminism,
 \(\varepsilon\)-moves, and infinite words are not covered.
@@ -521,6 +530,9 @@ with different status labels.
 - Two automaton states are distinguished by a shortest word found in the
   product automaton, and the Myhill-Nerode classes of reachable states are
   counted exactly.
+- The minimal deterministic automaton is computable by quotienting the
+  reachable states by Myhill-Nerode equivalence, and it has exactly
+  `nerode_state_count` states.
 - The number of accepted words of each finite length is computed exactly by
   dynamic programming.
 - A class that shatters \(m\) inputs has at least \(2^m\) members.
@@ -565,6 +577,9 @@ with different status labels.
 - That the transducer model covers Moore machines, partial or asynchronous
   outputs, or nondeterministic transducers. It covers total deterministic Mealy
   machines on finite words.
+- That the Lean development formalizes the full partition-refinement
+  minimization algorithm. It proves the quotient state-count bound; the
+  construction is checked against exhaustive word enumeration in Python.
 - That the module formalizes the Sauer-Shelah inequality or a probabilistic
   generalization bound. It enumerates finite growth and checks the bound on
   small classes; the probability statement is out of scope.

@@ -14,6 +14,7 @@ and `AI_MATH.md`:
 * a deterministic automaton has `n ^ (n * k) * 2 ^ n` instances on `n` states
   and `k` symbols with a fixed start state, and running a concatenation runs
   the pieces in order;
+* the Myhill-Nerode quotient of an `n`-state automaton has at most `n` states;
 * a deterministic Mealy machine has `(n * m) ^ (n * k)` tables on `n` states,
   `k` inputs, and `m` outputs, and its run emits one output per input symbol;
 * a Boolean hypothesis on `n` features is a function `(Fin n → Bool) → Bool`;
@@ -82,6 +83,28 @@ theorem runTable_append (δ : TransitionTable n k) (q : Fin n)
   | cons a u ih =>
       simp only [List.cons_append, runTable]
       exact ih (δ (q, a))
+
+/-- Right congruence: two states are Nerode-equivalent when no word separates
+them by acceptance. -/
+def Nerode (δ : TransitionTable n k) (F : Finset (Fin n)) (p q : Fin n) : Prop :=
+  ∀ w : List (Fin k), (runTable δ p w ∈ F ↔ runTable δ q w ∈ F)
+
+/-- Nerode equivalence is an equivalence relation. -/
+def nerodeSetoid (δ : TransitionTable n k) (F : Finset (Fin n)) : Setoid (Fin n) where
+  r := Nerode δ F
+  iseqv :=
+    ⟨fun _ _ => Iff.rfl,
+     fun h w => (h w).symm,
+     fun h₁ h₂ w => (h₁ w).trans (h₂ w)⟩
+
+/-- The Myhill-Nerode quotient of a finite automaton has at most as many states
+as the automaton itself. -/
+theorem natCard_nerode_quotient_le (δ : TransitionTable n k) (F : Finset (Fin n)) :
+    Nat.card (Quotient (nerodeSetoid δ F)) ≤ n := by
+  calc
+    Nat.card (Quotient (nerodeSetoid δ F)) ≤ Nat.card (Fin n) :=
+      Nat.card_le_card_of_surjective Quotient.mk'' Quotient.mk''_surjective
+    _ = n := Nat.card_fin n
 
 /-- A Mealy table maps each `(state, input)` pair to a next state and an emitted
 output: `Fin n × Fin k → Fin n × Fin m`. -/

@@ -67,6 +67,7 @@ from model.ai_math import (
     min_node,
     min_strategy_count,
     minimax,
+    minimize_automaton,
     modus_ponens,
     modus_ponens_step,
     nerode_state_count,
@@ -497,6 +498,7 @@ def test_automaton_methods_reject_bad_inputs() -> None:
         lambda: reachable_states("bad"),
         lambda: nerode_state_count("bad"),
         lambda: is_minimal("bad"),
+        lambda: minimize_automaton("bad"),
         lambda: accepted_words_of_length("bad", 0),
         lambda: accepted_words_of_length(even_length_automaton(), -1),
         lambda: accepted_words_of_length(even_length_automaton(), True),
@@ -511,6 +513,76 @@ def test_automaton_methods_reject_bad_inputs() -> None:
 def test_automaton_functions_reject_bad_inputs(call: object) -> None:
     with pytest.raises(ValueError):
         call()  # type: ignore[operator]
+
+
+def redundant_accept_all_automaton() -> FiniteAutomaton:
+    """Accept every word, with two equivalent states and one unreachable state."""
+    return FiniteAutomaton(
+        ("e0", "e1", "dead"),
+        ("a", "b"),
+        (
+            ("e0", "a", "e1"),
+            ("e0", "b", "e0"),
+            ("e1", "a", "e0"),
+            ("e1", "b", "e1"),
+            ("dead", "a", "dead"),
+            ("dead", "b", "dead"),
+        ),
+        "e0",
+        ("e0", "e1"),
+    )
+
+
+def test_minimization_merges_equivalent_and_drops_unreachable() -> None:
+    automaton = redundant_accept_all_automaton()
+    minimal = minimize_automaton(automaton)
+    assert len(automaton.states) == 3
+    assert len(minimal.states) == 1
+    assert len(minimal.states) == nerode_state_count(automaton)
+    assert reachable_states(minimal) == minimal.states
+    assert is_minimal(minimal)
+    assert minimal.accepts(())
+    assert minimal.accepts(("a", "b", "a", "b"))
+
+
+def test_minimization_preserves_the_language() -> None:
+    for automaton in (
+        redundant_accept_all_automaton(),
+        even_length_automaton(),
+        FiniteAutomaton(
+            ("s0", "s1", "s2"),
+            ("a",),
+            (("s0", "a", "s1"), ("s1", "a", "s0"), ("s2", "a", "s2")),
+            "s0",
+            ("s0", "s2"),
+        ),
+    ):
+        minimal = minimize_automaton(automaton)
+        for length in range(5):
+            for word in itertools.product(automaton.alphabet, repeat=length):
+                assert minimal.accepts(word) == automaton.accepts(word)
+
+
+def test_minimization_reaches_a_fixed_size() -> None:
+    automaton = redundant_accept_all_automaton()
+    first = minimize_automaton(automaton)
+    second = minimize_automaton(first)
+    assert len(second.states) == len(first.states)
+    assert is_minimal(second)
+
+
+def test_minimization_of_the_empty_language_is_one_state() -> None:
+    empty = FiniteAutomaton(
+        ("s",),
+        ("a",),
+        (("s", "a", "s"),),
+        "s",
+        (),
+    )
+    minimal = minimize_automaton(empty)
+    assert len(minimal.states) == 1
+    assert minimal.accepts(()) is False
+    assert minimal.accepts(("a", "a")) is False
 
 
 # Finite transducers ---------------------------------------------------------
