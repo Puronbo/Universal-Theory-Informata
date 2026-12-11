@@ -31,7 +31,7 @@ Modules:
 - lattice: Boolean lattice of pole strings over the dual pairs.
 - phase: Complex phase, observable intensity, and wavelength/wavenumber.
 - pi_intersection: Pi as the nested intersection of Archimedean rational intervals.
-- ai_math: Finite agents, finite automata, finite learners, finite capacity by shattering, finite proof search and semantics, and finite game planning as one mathematical object.
+- ai_math: Finite agents, finite automata, finite transducers, finite learners, finite capacity by shattering, finite proof search and semantics, and finite game planning as one mathematical object.
 - info_recycling: Finite information bookkeeping for permutation, reset, and correlation recycling.
 - superoperator: Liouvillian commutator and commutant zero modes.
 - symmetry_breaking: Double-well potential and a nonzero vacuum value (toy model).
@@ -63,6 +63,7 @@ from model.ai_math import (
     Game,
     HalvingRun,
     Instruction,
+    MealyMachine,
     accepted_words_of_length,
     adversary_run,
     agent_count,
@@ -102,6 +103,8 @@ from model.ai_math import (
     majority_prediction,
     max_node,
     max_strategy_count,
+    mealy_count,
+    mealy_table_count,
     min_node,
     min_strategy_count,
     minimax,
@@ -576,6 +579,7 @@ __all__ = [
     "Game",
     "HalvingRun",
     "Instruction",
+    "MealyMachine",
     "accepted_words_of_length",
     "adversary_run",
     "agent_count",
@@ -615,6 +619,8 @@ __all__ = [
     "majority_prediction",
     "max_node",
     "max_strategy_count",
+    "mealy_count",
+    "mealy_table_count",
     "min_node",
     "min_strategy_count",
     "minimax",

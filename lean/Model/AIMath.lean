@@ -14,6 +14,8 @@ and `AI_MATH.md`:
 * a deterministic automaton has `n ^ (n * k) * 2 ^ n` instances on `n` states
   and `k` symbols with a fixed start state, and running a concatenation runs
   the pieces in order;
+* a deterministic Mealy machine has `(n * m) ^ (n * k)` tables on `n` states,
+  `k` inputs, and `m` outputs, and its run emits one output per input symbol;
 * a Boolean hypothesis on `n` features is a function `(Fin n → Bool) → Bool`;
 * a class that shatters `m` inputs has at least `2^m` members; the full class
   shatters every set and shattering is downward closed;
@@ -80,6 +82,40 @@ theorem runTable_append (δ : TransitionTable n k) (q : Fin n)
   | cons a u ih =>
       simp only [List.cons_append, runTable]
       exact ih (δ (q, a))
+
+/-- A Mealy table maps each `(state, input)` pair to a next state and an emitted
+output: `Fin n × Fin k → Fin n × Fin m`. -/
+abbrev MealyTable (n k m : ℕ) := Fin n × Fin k → Fin n × Fin m
+
+/-- The number of Mealy tables is `(n * m) ^ (n * k)`. -/
+theorem card_mealy_tables (n k m : ℕ) :
+    Fintype.card (MealyTable n k m) = (n * m) ^ (n * k) := by
+  rw [Fintype.card_fun]
+  simp [Fintype.card_prod]
+
+/-- The number of Mealy machines with a fixed start state is the number of
+tables times the number of start states: `n * (n * m) ^ (n * k)`. -/
+theorem card_mealy_machines (n k m : ℕ) :
+    Fintype.card (Fin n × MealyTable n k m) = n * (n * m) ^ (n * k) := by
+  rw [Fintype.card_prod, card_mealy_tables, Fintype.card_fin]
+
+/-- Run a Mealy table from a state on a word, returning the final state and the
+emitted output word. -/
+def runMealy (τ : MealyTable n k m) (q : Fin n) :
+    List (Fin k) → Fin n × List (Fin m)
+  | [] => (q, [])
+  | a :: w =>
+      let step := τ (q, a)
+      let rest := runMealy τ step.1 w
+      (rest.1, step.2 :: rest.2)
+
+/-- A Mealy run emits exactly one output symbol per input symbol. -/
+theorem runMealy_output_length (τ : MealyTable n k m) (q : Fin n)
+    (w : List (Fin k)) : (runMealy τ q w).2.length = w.length := by
+  induction w generalizing q with
+  | nil => rfl
+  | cons a w ih =>
+      simp [runMealy, ih]
 
 /-- A Boolean hypothesis on `n` features. -/
 abbrev Hypothesis (n : ℕ) := (Fin n → Bool) → Bool

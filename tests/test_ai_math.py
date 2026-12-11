@@ -22,6 +22,7 @@ from model.ai_math import (
     Game,
     HalvingRun,
     Instruction,
+    MealyMachine,
     accepted_words_of_length,
     adversary_run,
     agent_count,
@@ -61,6 +62,8 @@ from model.ai_math import (
     majority_prediction,
     max_node,
     max_strategy_count,
+    mealy_count,
+    mealy_table_count,
     min_node,
     min_strategy_count,
     minimax,
@@ -506,6 +509,244 @@ def test_automaton_methods_reject_bad_inputs() -> None:
     ],
 )
 def test_automaton_functions_reject_bad_inputs(call: object) -> None:
+    with pytest.raises(ValueError):
+        call()  # type: ignore[operator]
+
+
+# Finite transducers ---------------------------------------------------------
+
+
+def toggle_transducer() -> MealyMachine:
+    """Emit ``x`` from ``f0`` and ``y`` from ``f1``, toggling on every input."""
+    return MealyMachine(
+        ("f0", "f1"),
+        ("a",),
+        ("x", "y"),
+        (("f0", "a", "f1"), ("f1", "a", "f0")),
+        (("f0", "a", "x"), ("f1", "a", "y")),
+        "f0",
+    )
+
+
+def test_mealy_machine_runs_and_emits() -> None:
+    machine = toggle_transducer()
+    assert machine.step("f0", "a") == "f1"
+    assert machine.emit("f0", "a") == "x"
+    assert machine.state_after(()) == "f0"
+    assert machine.state_after(("a", "a", "a")) == "f1"
+    assert machine.run(()) == ()
+    assert machine.run(("a", "a", "a")) == ("x", "y", "x")
+    assert machine.run(["a"]) == ("x",)
+
+
+def test_mealy_composition_is_a_cascade() -> None:
+    first = toggle_transducer()
+    second = MealyMachine(
+        ("g0", "g1"),
+        ("x", "y"),
+        ("0", "1"),
+        (("g0", "x", "g1"), ("g0", "y", "g0"), ("g1", "x", "g0"), ("g1", "y", "g1")),
+        (("g0", "x", "1"), ("g0", "y", "0"), ("g1", "x", "1"), ("g1", "y", "0")),
+        "g0",
+    )
+    composed = second.compose(first)
+    assert composed.run(("a",)) == ("1",)
+    assert composed.run(("a", "a")) == ("1", "0")
+    assert composed.run(("a", "a", "a")) == ("1", "0", "1")
+
+
+def test_mealy_count_matches_full_enumeration() -> None:
+    for n_states in (1, 2):
+        for n_outputs in (1, 2):
+            tables = set()
+            for cells in itertools.product(
+                itertools.product(range(n_states), range(n_outputs)),
+                repeat=n_states,
+            ):
+                tables.add(cells)
+            assert mealy_table_count(n_states, 1, n_outputs) == len(tables)
+            assert mealy_count(n_states, 1, n_outputs) == n_states * len(tables)
+
+
+@pytest.mark.parametrize(
+    "call",
+    [
+        lambda: MealyMachine(["s"], ("a",), ("x",), (("s", "a", "s"),), (("s", "a", "x"),), "s"),  # type: ignore[arg-type]
+        lambda: MealyMachine(("s",), ["a"], ("x",), (("s", "a", "s"),), (("s", "a", "x"),), "s"),  # type: ignore[arg-type]
+        lambda: MealyMachine(("s",), ("a",), ["x"], (("s", "a", "s"),), (("s", "a", "x"),), "s"),  # type: ignore[arg-type]
+        lambda: MealyMachine(("s",), ("a",), ("x",), [("s", "a", "s")], (("s", "a", "x"),), "s"),  # type: ignore[arg-type]
+        lambda: MealyMachine(("s",), ("a",), ("x",), (("s", "a", "s"),), [("s", "a", "x")], "s"),  # type: ignore[arg-type]
+        lambda: MealyMachine((), ("a",), ("x",), (), (), "s"),
+        lambda: MealyMachine(("s",), (), ("x",), (), (), "s"),
+        lambda: MealyMachine(("s",), ("a",), (), (), (), "s"),
+        lambda: MealyMachine((1,), ("a",), ("x",), (), (), 1),  # type: ignore[arg-type]
+        lambda: MealyMachine(("s",), (1,), ("x",), (), (), "s"),  # type: ignore[arg-type]
+        lambda: MealyMachine(("s",), ("a",), (1,), (), (), "s"),  # type: ignore[arg-type]
+        lambda: MealyMachine(
+            ("s", "s"), ("a",), ("x",), (("s", "a", "s"),), (("s", "a", "x"),), "s"
+        ),
+        lambda: MealyMachine(("s",), ("a", "a"), ("x",), (), (), "s"),
+        lambda: MealyMachine(("s",), ("a",), ("x", "x"), (), (), "s"),
+        lambda: MealyMachine(
+            tuple(f"s{index}" for index in range(MAX_AUTOMATON_STATES + 1)),
+            ("a",),
+            ("x",),
+            (),
+            (),
+            "s0",
+        ),
+        lambda: MealyMachine(
+            ("s",),
+            tuple(f"a{index}" for index in range(MAX_AUTOMATON_SYMBOLS + 1)),
+            ("x",),
+            (),
+            (),
+            "s",
+        ),
+        lambda: MealyMachine(
+            ("s",),
+            ("a",),
+            tuple(f"x{index}" for index in range(MAX_AUTOMATON_SYMBOLS + 1)),
+            (),
+            (),
+            "s",
+        ),
+        lambda: MealyMachine(
+            ("s",), ("a",), ("x",), (("s", "a"),), (("s", "a", "x"),), "s"
+        ),  # type: ignore[arg-type]
+        lambda: MealyMachine(
+            ("s",), ("a",), ("x",), ((1, "a", "s"),), (("s", "a", "x"),), "s"
+        ),  # type: ignore[arg-type]
+        lambda: MealyMachine(
+            ("s",), ("a",), ("x",), (("s", 1, "s"),), (("s", "a", "x"),), "s"
+        ),  # type: ignore[arg-type]
+        lambda: MealyMachine(
+            ("s",), ("a",), ("x",), (("s", "a", 1),), (("s", "a", "x"),), "s"
+        ),  # type: ignore[arg-type]
+        lambda: MealyMachine(("s",), ("a",), ("x",), (("t", "a", "s"),), (("s", "a", "x"),), "s"),
+        lambda: MealyMachine(("s",), ("a",), ("x",), (("s", "b", "s"),), (("s", "a", "x"),), "s"),
+        lambda: MealyMachine(("s",), ("a",), ("x",), (("s", "a", "t"),), (("s", "a", "x"),), "s"),
+        lambda: MealyMachine(
+            ("s",), ("a", "b"), ("x",), (("s", "a", "s"), ("s", "a", "s")), (("s", "a", "x"),), "s"
+        ),
+        lambda: MealyMachine(
+            ("s",), ("a",), ("x",), (("s", "a", "s"),), (("s", "a"),), "s"
+        ),  # type: ignore[arg-type]
+        lambda: MealyMachine(
+            ("s",), ("a",), ("x",), (("s", "a", "s"),), ((1, "a", "x"),), "s"
+        ),  # type: ignore[arg-type]
+        lambda: MealyMachine(
+            ("s",), ("a",), ("x",), (("s", "a", "s"),), (("s", 1, "x"),), "s"
+        ),  # type: ignore[arg-type]
+        lambda: MealyMachine(
+            ("s",), ("a",), ("x",), (("s", "a", "s"),), (("s", "a", 1),), "s"
+        ),  # type: ignore[arg-type]
+        lambda: MealyMachine(("s",), ("a",), ("x",), (("s", "a", "s"),), (("t", "a", "x"),), "s"),
+        lambda: MealyMachine(("s",), ("a",), ("x",), (("s", "a", "s"),), (("s", "b", "x"),), "s"),
+        lambda: MealyMachine(("s",), ("a",), ("x",), (("s", "a", "s"),), (("s", "a", "y"),), "s"),
+        lambda: MealyMachine(
+            ("s", "t"), ("a",), ("x",), (("s", "a", "s"),), (("s", "a", "x"),), "s"
+        ),
+        lambda: MealyMachine(
+            ("s",), ("a", "b"), ("x",), (("s", "a", "s"),), (("s", "a", "x"),), "s"
+        ),
+        lambda: MealyMachine(("s",), ("a",), ("x",), (("s", "a", "s"),), (("s", "a", "x"),), "t"),
+        lambda: MealyMachine(
+            ("s",), ("a",), ("x",), (("s", "a", "s"),), (("s", "a", "x"),), 1
+        ),  # type: ignore[arg-type]
+        lambda: MealyMachine(
+            ("s",),
+            ("a",),
+            ("x",),
+            (("s", "a", "s"),),
+            (("s", "a", "x"), ("s", "a", "x")),
+            "s",
+        ),
+        lambda: MealyMachine(("s",), ("a",), ("x",), (("s", "a", "s"),), (), "s"),
+    ],
+)
+def test_mealy_validation_rejects_bad_inputs(call: object) -> None:
+    with pytest.raises(ValueError):
+        call()  # type: ignore[operator]
+
+
+def test_mealy_methods_reject_bad_inputs() -> None:
+    machine = toggle_transducer()
+    with pytest.raises(ValueError):
+        machine.step("missing", "a")
+    with pytest.raises(ValueError):
+        machine.step("f0", "missing")
+    with pytest.raises(ValueError):
+        machine.emit("missing", "a")
+    with pytest.raises(ValueError):
+        machine.emit("f0", "missing")
+    with pytest.raises(ValueError):
+        machine.run("aa")
+    with pytest.raises(ValueError):
+        machine.run(5)  # type: ignore[arg-type]
+    with pytest.raises(ValueError):
+        machine.run(("a", "missing"))
+    with pytest.raises(ValueError):
+        machine.state_after("aa")
+    with pytest.raises(ValueError):
+        machine.state_after(5)  # type: ignore[arg-type]
+    with pytest.raises(ValueError):
+        machine.state_after(("missing",))
+
+
+def test_mealy_composition_rejects_bad_inputs() -> None:
+    machine = toggle_transducer()
+    with pytest.raises(ValueError):
+        machine.compose("bad")  # type: ignore[arg-type]
+
+    wrong_outputs = MealyMachine(
+        ("f0",),
+        ("a",),
+        ("z",),
+        (("f0", "a", "f0"),),
+        (("f0", "a", "z"),),
+        "f0",
+    )
+    with pytest.raises(ValueError):
+        machine.compose(wrong_outputs)
+
+    wide = MealyMachine(
+        ("s0", "s1", "s2"),
+        ("x",),
+        ("y",),
+        tuple((f"s{i}", "x", f"s{(i + 1) % 3}") for i in range(3)),
+        tuple((f"s{i}", "x", "y") for i in range(3)),
+        "s0",
+    )
+    tokens = MealyMachine(
+        ("s0", "s1", "s2"),
+        ("a",),
+        ("x",),
+        tuple((f"s{i}", "a", f"s{(i + 1) % 3}") for i in range(3)),
+        tuple((f"s{i}", "a", "x") for i in range(3)),
+        "s0",
+    )
+    with pytest.raises(ValueError):
+        wide.compose(tokens)
+
+
+@pytest.mark.parametrize(
+    "call",
+    [
+        lambda: mealy_table_count(0, 1, 1),
+        lambda: mealy_table_count(MAX_AUTOMATON_STATES + 1, 1, 1),
+        lambda: mealy_table_count(True, 1, 1),
+        lambda: mealy_table_count(1.0, 1, 1),
+        lambda: mealy_table_count(1, 0, 1),
+        lambda: mealy_table_count(1, MAX_AUTOMATON_SYMBOLS + 1, 1),
+        lambda: mealy_table_count(1, 1, 0),
+        lambda: mealy_table_count(1, 1, MAX_AUTOMATON_SYMBOLS + 1),
+        lambda: mealy_count(0, 1, 1),
+        lambda: mealy_count(1, 0, 1),
+        lambda: mealy_count(1, 1, 0),
+    ],
+)
+def test_mealy_count_rejects_bad_inputs(call: object) -> None:
     with pytest.raises(ValueError):
         call()  # type: ignore[operator]
 

@@ -5,7 +5,9 @@ part that is a stance:
 
 - **Exact part.** A deterministic agent with finitely many states and actions is
   a finite function. A deterministic automaton is a finite transition table, and
-  running it is a finite fold. A finite learner searches a finite class of
+  running it is a finite fold. A deterministic transducer is a pair of finite
+  tables, one for the next state and one for the emitted symbol; running it
+  emits while it folds. A finite learner searches a finite class of
   functions, and its capacity is measured by finite shattering. A proof is a
   finite sequence checked by a finite procedure, and finding one is a finite
   search; entailment is a finite truth-table check. A finite game tree is valued
@@ -556,6 +558,259 @@ def accepted_words_of_length(automaton: FiniteAutomaton, length: int) -> int:
                     next_counts[automaton.step(state, symbol)] += count
         counts = next_counts
     return sum(counts[state] for state in automaton.accepting)
+
+
+# Finite transducers ---------------------------------------------------------
+
+
+@dataclass(frozen=True)
+class MealyMachine:
+    """A deterministic finite-state transducer over named states and symbols.
+
+    A Mealy machine reads an input symbol, emits an output symbol, and moves to
+    a next state. It is a pair of finite functions
+
+    ``delta: states x inputs -> states`` and
+    ``lambda: states x inputs -> outputs``,
+
+    together with a start state. Every component is finite.
+    """
+
+    states: tuple[str, ...]
+    inputs: tuple[str, ...]
+    outputs: tuple[str, ...]
+    transition: tuple[tuple[str, str, str], ...]
+    emission: tuple[tuple[str, str, str], ...]
+    start: str
+
+    def __post_init__(self) -> None:
+        if not isinstance(self.states, tuple):
+            raise ValueError("states must be a tuple")
+        if not isinstance(self.inputs, tuple):
+            raise ValueError("inputs must be a tuple")
+        if not isinstance(self.outputs, tuple):
+            raise ValueError("outputs must be a tuple")
+        if not isinstance(self.transition, tuple):
+            raise ValueError("transition must be a tuple")
+        if not isinstance(self.emission, tuple):
+            raise ValueError("emission must be a tuple")
+        if not self.states:
+            raise ValueError("states must not be empty")
+        if not self.inputs:
+            raise ValueError("inputs must not be empty")
+        if not self.outputs:
+            raise ValueError("outputs must not be empty")
+        if any(not isinstance(state, str) for state in self.states):
+            raise ValueError("states must be strings")
+        if any(not isinstance(symbol, str) for symbol in self.inputs):
+            raise ValueError("inputs must be strings")
+        if any(not isinstance(symbol, str) for symbol in self.outputs):
+            raise ValueError("outputs must be strings")
+        if len(set(self.states)) != len(self.states):
+            raise ValueError("states must be unique")
+        if len(set(self.inputs)) != len(self.inputs):
+            raise ValueError("inputs must be unique")
+        if len(set(self.outputs)) != len(self.outputs):
+            raise ValueError("outputs must be unique")
+        if len(self.states) > MAX_AUTOMATON_STATES:
+            raise ValueError(
+                f"at most {MAX_AUTOMATON_STATES} states are supported, got {len(self.states)}"
+            )
+        if len(self.inputs) > MAX_AUTOMATON_SYMBOLS:
+            raise ValueError(
+                f"at most {MAX_AUTOMATON_SYMBOLS} inputs are supported, got {len(self.inputs)}"
+            )
+        if len(self.outputs) > MAX_AUTOMATON_SYMBOLS:
+            raise ValueError(
+                f"at most {MAX_AUTOMATON_SYMBOLS} outputs are supported, got {len(self.outputs)}"
+            )
+
+        assigned: set[tuple[str, str]] = set()
+        for entry in self.transition:
+            if not isinstance(entry, tuple) or len(entry) != 3:
+                raise ValueError("transition entries must be (state, input, state) triples")
+            source, symbol, target = entry
+            if (
+                not isinstance(source, str)
+                or not isinstance(symbol, str)
+                or not isinstance(target, str)
+            ):
+                raise ValueError("transition entries must be string triples")
+            if source not in self.states:
+                raise ValueError(f"transition source {source!r} is not a state")
+            if symbol not in self.inputs:
+                raise ValueError(f"transition input {symbol!r} is not an input")
+            if target not in self.states:
+                raise ValueError(f"transition target {target!r} is not a state")
+            if (source, symbol) in assigned:
+                raise ValueError(f"duplicate transition for {(source, symbol)!r}")
+            assigned.add((source, symbol))
+        if len(assigned) != len(self.states) * len(self.inputs):
+            raise ValueError("transition must be total")
+
+        assigned.clear()
+        for entry in self.emission:
+            if not isinstance(entry, tuple) or len(entry) != 3:
+                raise ValueError("emission entries must be (state, input, output) triples")
+            source, symbol, output = entry
+            if (
+                not isinstance(source, str)
+                or not isinstance(symbol, str)
+                or not isinstance(output, str)
+            ):
+                raise ValueError("emission entries must be string triples")
+            if source not in self.states:
+                raise ValueError(f"emission source {source!r} is not a state")
+            if symbol not in self.inputs:
+                raise ValueError(f"emission input {symbol!r} is not an input")
+            if output not in self.outputs:
+                raise ValueError(f"emission output {output!r} is not an output")
+            if (source, symbol) in assigned:
+                raise ValueError(f"duplicate emission for {(source, symbol)!r}")
+            assigned.add((source, symbol))
+        if len(assigned) != len(self.states) * len(self.inputs):
+            raise ValueError("emission must be total")
+
+        if not isinstance(self.start, str) or self.start not in self.states:
+            raise ValueError(f"start {self.start!r} is not a state")
+
+    def step(self, state: str, symbol: str) -> str:
+        """Return the next state reached from ``state`` on ``symbol``.
+
+        Raises:
+            ValueError: If ``state`` or ``symbol`` is not part of the machine.
+        """
+        for source, name, target in self.transition:
+            if source == state and name == symbol:
+                return target
+        raise ValueError(f"unknown state or input: {(state, symbol)!r}")
+
+    def emit(self, state: str, symbol: str) -> str:
+        """Return the output emitted from ``state`` on ``symbol``.
+
+        Raises:
+            ValueError: If ``state`` or ``symbol`` is not part of the machine.
+        """
+        for source, name, output in self.emission:
+            if source == state and name == symbol:
+                return output
+        raise ValueError(f"unknown state or input: {(state, symbol)!r}")
+
+    def state_after(self, word: Sequence[str]) -> str:
+        """Return the state reached after reading ``word``.
+
+        Raises:
+            ValueError: If ``word`` is not a sequence of symbols, or contains a
+                symbol outside the input alphabet.
+        """
+        if isinstance(word, (str, bytes)) or not isinstance(word, Sequence):
+            raise ValueError("word must be a sequence of symbols")
+        state = self.start
+        for symbol in word:
+            state = self.step(state, symbol)
+        return state
+
+    def run(self, word: Sequence[str]) -> tuple[str, ...]:
+        """Return the output word emitted while reading ``word``.
+
+        The output word has the same length as the input word: one symbol is
+        emitted on each transition.
+
+        Raises:
+            ValueError: If ``word`` is invalid.
+        """
+        if isinstance(word, (str, bytes)) or not isinstance(word, Sequence):
+            raise ValueError("word must be a sequence of symbols")
+        state = self.start
+        emitted: list[str] = []
+        for symbol in word:
+            emitted.append(self.emit(state, symbol))
+            state = self.step(state, symbol)
+        return tuple(emitted)
+
+    def compose(self, first: MealyMachine) -> MealyMachine:
+        """Return ``self`` after ``first``, the cascade composition.
+
+        ``first`` must emit exactly the inputs of ``self``. The composed
+        machine reads an input, runs ``first``, feeds its output into ``self``,
+        and returns ``self``'s output. The product of the state sets is bounded
+        by :data:`MAX_AUTOMATON_STATES`; larger products are rejected.
+
+        Raises:
+            ValueError: If ``first`` is not a machine, its outputs do not match
+                this machine's inputs, or the product has too many states.
+        """
+        if not isinstance(first, MealyMachine):
+            raise ValueError("first must be a MealyMachine")
+        if tuple(first.outputs) != tuple(self.inputs):
+            raise ValueError("first outputs must equal second inputs")
+        product_size = len(first.states) * len(self.states)
+        if product_size > MAX_AUTOMATON_STATES:
+            raise ValueError(
+                f"composed machine would have {product_size} states, "
+                f"at most {MAX_AUTOMATON_STATES} are supported"
+            )
+
+        pairs = [(left, right) for left in first.states for right in self.states]
+        names = {pair: f"c{index}" for index, pair in enumerate(pairs)}
+        states = tuple(names[pair] for pair in pairs)
+        transition: list[tuple[str, str, str]] = []
+        emission: list[tuple[str, str, str]] = []
+        for left, right in pairs:
+            source = names[(left, right)]
+            for symbol in first.inputs:
+                middle = first.emit(left, symbol)
+                moved = (first.step(left, symbol), self.step(right, middle))
+                transition.append((source, symbol, names[moved]))
+                emission.append((source, symbol, self.emit(right, middle)))
+        return MealyMachine(
+            states,
+            tuple(first.inputs),
+            tuple(self.outputs),
+            tuple(transition),
+            tuple(emission),
+            names[(first.start, self.start)],
+        )
+
+
+def _automaton_outputs(n_outputs: int) -> int:
+    """Return ``n_outputs`` after checking the tractable output bound."""
+    n_outputs = _index(n_outputs, 1, "n_outputs")
+    if n_outputs > MAX_AUTOMATON_SYMBOLS:
+        raise ValueError(f"n_outputs must be at most {MAX_AUTOMATON_SYMBOLS}, got {n_outputs}")
+    return n_outputs
+
+
+def mealy_table_count(n_states: int, n_inputs: int, n_outputs: int) -> int:
+    """Return the number of combined Mealy tables on the given finite sets.
+
+    A table maps every ``(state, input)`` pair to one ``(next_state, output)``
+    pair, so the count is ``(n_states * n_outputs) ** (n_states * n_inputs)``.
+
+    Raises:
+        ValueError: If a size is outside the supported bounds.
+    """
+    n_states = _automaton_states(n_states)
+    n_inputs = _automaton_symbols(n_inputs)
+    n_outputs = _automaton_outputs(n_outputs)
+    count: int = (n_states * n_outputs) ** (n_states * n_inputs)
+    return count
+
+
+def mealy_count(n_states: int, n_inputs: int, n_outputs: int) -> int:
+    """Return the number of Mealy machines on the given finite sets.
+
+    The count is the number of tables times the number of start states:
+    ``n_states * (n_states * n_outputs) ** (n_states * n_inputs)``.
+
+    Raises:
+        ValueError: If a size is outside the supported bounds.
+    """
+    n_states = _automaton_states(n_states)
+    n_inputs = _automaton_symbols(n_inputs)
+    n_outputs = _automaton_outputs(n_outputs)
+    count: int = n_states * (n_states * n_outputs) ** (n_states * n_inputs)
+    return count
 
 
 # Finite learners ------------------------------------------------------------
@@ -1922,6 +2177,7 @@ __all__ = [
     "Game",
     "HalvingRun",
     "Instruction",
+    "MealyMachine",
     "accepted_words_of_length",
     "adversary_run",
     "agent_count",
@@ -1961,6 +2217,8 @@ __all__ = [
     "majority_prediction",
     "max_node",
     "max_strategy_count",
+    "mealy_count",
+    "mealy_table_count",
     "min_node",
     "min_strategy_count",
     "minimax",

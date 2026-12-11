@@ -4,9 +4,9 @@ Run from the repository root:
 
     python examples/ai_math.py
 
-The blocks show finite agents, finite programs, finite learning, halving and
-identification bounds, checked proof search, finite truth-table entailment, and
-game-tree planning.
+The blocks show finite agents, finite programs, finite automata and transducers,
+finite learning, halving and identification bounds, checked proof search, finite
+truth-table entailment, and game-tree planning.
 """
 
 from __future__ import annotations
@@ -20,6 +20,7 @@ from model.ai_math import (
     FiniteAgent,
     FiniteAutomaton,
     Instruction,
+    MealyMachine,
     accepted_words_of_length,
     adversary_run,
     agent_count,
@@ -49,6 +50,8 @@ from model.ai_math import (
     learn_hypothesis,
     max_node,
     max_strategy_count,
+    mealy_count,
+    mealy_table_count,
     min_node,
     minimax,
     nerode_state_count,
@@ -121,6 +124,20 @@ def main() -> None:
     print(f"nerode        {nerode_state_count(even)}")
     print(f"minimal       {is_minimal(even)}")
     print(f"accepted len5 {accepted_words_of_length(even, 5)}")
+    print()
+
+    print("== a transducer emits while it moves ==")
+    toggle = MealyMachine(
+        ("even", "odd"),
+        ("a",),
+        ("0", "1"),
+        (("even", "a", "odd"), ("odd", "a", "even")),
+        (("even", "a", "1"), ("odd", "a", "0")),
+        "even",
+    )
+    print(f"mealy tables  {mealy_table_count(2, 1, 2)}")
+    print(f"mealy machines {mealy_count(2, 1, 2)}")
+    print(f"run aaa       {toggle.run(('a', 'a', 'a'))}")
     print()
 
     print("== a learner searches a finite truth-table class ==")

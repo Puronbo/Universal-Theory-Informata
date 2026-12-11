@@ -113,6 +113,46 @@ The model is deliberately narrow: deterministic automata only, with at most
 `MAX_AUTOMATON_STATES` states and `MAX_AUTOMATON_SYMBOLS` symbols. Nondeterminism,
 \(\varepsilon\)-moves, and infinite words are not covered.
 
+### 2.2 A transducer emits while it moves
+
+A deterministic Mealy machine adds an output alphabet. It is a pair of finite
+functions
+
+\[
+\delta:Q\times\Sigma\to Q,\qquad \lambda:Q\times\Sigma\to\Gamma,
+\]
+
+together with a start state \(q_0\), where \(\Gamma\) is the finite output
+alphabet. With \(n\) states, \(k\) inputs, and \(m\) outputs, one combined table
+maps each of the \(nk\) state–input pairs to one of the \(nm\) next-state–output
+pairs, so there are
+
+\[
+(nm)^{nk}
+\]
+
+tables and
+
+\[
+n\,(nm)^{nk}
+\]
+
+machines with a fixed start state. `mealy_table_count` and `mealy_count`
+return these counts, and tests enumerate every combined table on one and two
+states and match the formula. The Lean mirror proves the table and fixed-start
+counts as `card_mealy_tables` and `card_mealy_machines`.
+
+`MealyMachine.run` reads a word and emits one output symbol per input symbol;
+`state_after` returns only the final state, and `compose` builds the cascade
+`second ∘ first` by pairing the two state sets. The output word has the same
+length as the input word, which Lean records as
+`runMealy_output_length`.
+
+The transducer model is likewise narrow: deterministic, total, synchronous
+Mealy machines on finite words, with the same size caps as the automaton. It
+does not cover Moore machines, partial transition tables, asynchronous outputs,
+or nondeterministic transducers.
+
 ## 3. Learning is a finite search
 
 A Boolean hypothesis on \(n\) features is a function
@@ -427,6 +467,7 @@ The sections share one shape:
 | Agent | policy \(S\to A\) | composition |
 | Program | string \(\{1,\dots,n\}\to\{1,\dots,k\}\) | stack-machine execution |
 | Automaton | transition table \(Q\times\Sigma\to Q\) | fold over a word |
+| Transducer | Mealy table \(Q\times\Sigma\to Q\times\Gamma\) | emit while folding |
 | Learner | truth table | search for consistency |
 | Halving learner | version space | majority vote and elimination |
 | Adversary | partial labeling | reveal the opposite label |
@@ -457,6 +498,10 @@ with different status labels.
   automata with a fixed start state.
 - Running a word is a finite fold, and running a concatenation is running the
   pieces in order.
+- A deterministic Mealy machine on \(n\) states, \(k\) inputs, and \(m\) outputs
+  is a finite pair of tables; there are \((nm)^{nk}\) tables and
+  \(n\,(nm)^{nk}\) machines with a fixed start state, and its run emits exactly
+  one output symbol per input symbol.
 - A bounded stack-machine run is a deterministic finite computation.
 - A Boolean hypothesis on \(n\) features is a truth table, and there are
   \(2^{2^n}\) of them.
@@ -517,6 +562,9 @@ with different status labels.
 - That the automaton model covers nondeterminism, \(\varepsilon\)-moves,
   infinite words, or minimization beyond the finite state count. It covers
   deterministic finite automata on finite words.
+- That the transducer model covers Moore machines, partial or asynchronous
+  outputs, or nondeterministic transducers. It covers total deterministic Mealy
+  machines on finite words.
 - That the module formalizes the Sauer-Shelah inequality or a probabilistic
   generalization bound. It enumerates finite growth and checks the bound on
   small classes; the probability statement is out of scope.

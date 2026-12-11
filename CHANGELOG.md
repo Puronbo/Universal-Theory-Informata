@@ -34,7 +34,8 @@ All notable changes to this project are documented here. The format follows
   finite agents as functions, finite programs as strings, a five-opcode stack
   interpreter, deterministic finite automata with exact run, reachability,
   product-automaton distinguishing words, Myhill-Nerode state counts, minimality
-  checks, and exact accepted-word counts, finite Boolean hypothesis classes
+  checks, and exact accepted-word counts, deterministic Mealy transducers with
+  exact runs and cascade composition, finite Boolean hypothesis classes
   searched for consistency,
   the exact version space and its disagreement limit, the finite-class union
   bound and its sample complexity, the halving mistake bound and its matching
@@ -50,7 +51,9 @@ All notable changes to this project are documented here. The format follows
   itself is labelled as interpretation.
 - `lean/Model/AIMath.lean`: Lean mirror of the finite counts — agents
   (`card_agents`), programs (`card_programs`), automata
-  (`card_transition_tables`, `card_automata`, `runTable_append`), Boolean
+  (`card_transition_tables`, `card_automata`, `runTable_append`), Mealy
+  transducers (`card_mealy_tables`, `card_mealy_machines`,
+  `runMealy_output_length`), Boolean
   hypotheses (`card_hypotheses`), associativity of composition
   (`compose_assoc`),
   soundness of modus ponens (`Formula.mp_sound`), the halving step
@@ -227,7 +230,7 @@ All notable changes to this project are documented here. The format follows
 - `search_text` compiles regexes once.
 - README, module counts, commands, and validation status refreshed.
 - Closed the remaining coverage gaps: the test suite now covers every statement
-  and branch in `model/` (1448 tests, 100.00%).
+  and branch in `model/` (1502 tests, 100.00%).
 - `poincare_distance` rejects non-finite coordinates instead of treating a NaN
   denominator as zero distance.
 - Corrected the antithesis wording: the contraction `g(x) = r x` is invertible
