@@ -30,6 +30,8 @@ from model.ai_math import (
     automaton_count,
     check_derivation,
     closure,
+    closure_depth,
+    closure_iterates,
     consistent_with,
     derive,
     distinguishing_word,
@@ -63,6 +65,7 @@ from model.ai_math import (
     min_strategy_count,
     minimax,
     modus_ponens,
+    modus_ponens_step,
     nerode_state_count,
     optimal_move,
     predict,
@@ -1127,6 +1130,40 @@ def test_closure_stays_inside_the_subformula_universe() -> None:
     assert closure(basis) <= formula_universe(basis)
 
 
+def test_modus_ponens_step_adds_exactly_one_round() -> None:
+    assert modus_ponens_step((A, AB, BC)) == frozenset({A, AB, BC, B})
+    assert modus_ponens_step((A, AB, BC, B)) == frozenset({A, AB, BC, B, C})
+    assert modus_ponens_step((A,)) == frozenset({A})
+    assert modus_ponens_step(()) == frozenset()
+
+
+def test_closure_iterates_reaches_the_fixed_point() -> None:
+    basis = (A, AB, BC)
+    closed = closure(basis)
+    assert closure_iterates(basis, 0) == frozenset(basis)
+    assert closure_iterates(basis, 1) == frozenset({A, AB, BC, B})
+    assert closure_iterates(basis, 2) == closed
+    assert closure_iterates(basis, 100) == closed
+    assert closure_iterates((), 3) == frozenset()
+    for depth in range(5):
+        assert closure_iterates(basis, depth) <= closure_iterates(basis, depth + 1)
+
+
+def test_closure_depth_is_the_first_fixed_point() -> None:
+    assert closure_depth((A, AB, BC)) == 2
+    assert closure_depth((A, AB)) == 1
+    assert closure_depth((AB,)) == 0
+    assert closure_depth((A,)) == 0
+    assert closure_depth(()) == 0
+    for basis in ((A, AB, BC), (A, AB), (AB,), (A,), ()):
+        depth = closure_depth(basis)
+        closed = closure(basis)
+        assert closure_iterates(basis, depth) == closed
+        assert closure_iterates(basis, depth + 1) == closed
+        if depth:
+            assert closure_iterates(basis, depth - 1) != closed
+
+
 def test_derive_is_complete_for_the_closure() -> None:
     basis = (A, AB, BC)
     universe = formula_universe(basis)
@@ -1153,6 +1190,11 @@ def test_derive_leaves_underivable_subformulas_alone() -> None:
         lambda: formula_universe((A, ("bad",))),
         lambda: closure((A, ("bad",))),
         lambda: is_closed((A, ("bad",))),
+        lambda: modus_ponens_step(("bad",)),
+        lambda: closure_iterates((A, ("bad",)), 0),
+        lambda: closure_iterates((A,), -1),
+        lambda: closure_iterates((A,), True),
+        lambda: closure_depth((A, ("bad",))),
     ],
 )
 def test_proof_closure_rejects_invalid_inputs(call: object) -> None:

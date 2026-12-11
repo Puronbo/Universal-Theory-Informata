@@ -26,7 +26,9 @@ lake build
   `card_automata`) and word composition (`runTable_append`),
   soundness of modus ponens, the extensivity and monotonicity of a step
   (`subset_step`, `step_mono`), soundness of the inductive derivability
-  relation (`derives_sound`), the halving step (`halving_card`),
+  relation (`derives_sound`), the equality between derivability and the finite
+  iterates of the step (`derives_iff_mem_iterate`), the halving step
+  (`halving_card`),
   truth-table extensionality (`hypothesis_ext`), the shattering count and its
   downward closure (`card_le_of_shatters`, `shatters_univ`, `shatters_mono`),
   and finite game trees:

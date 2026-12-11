@@ -334,7 +334,8 @@ laws in `Model.AIMath`: `card_agents`, `compose_assoc`, `card_programs`,
 `card_inputs`, `card_partial_labelings`, `card_hypotheses`,
 `card_le_of_shatters`, `shatters_univ`, `shatters_mono`,
 `Formula.mp_sound`, `Formula.subset_step`, `Formula.step_mono`,
-`Formula.derives_sound`, `halving_card`, `hypothesis_ext`,
+`Formula.derives_sound`, `Formula.derives_iff_mem_iterate`, `halving_card`,
+`hypothesis_ext`,
 `Game.le_value_max_of_mem`, `Game.value_min_le_of_mem`, `Game.value_full`,
 `Game.nodeCount_full`, and `Game.leafCount_full`). It contains no `sorry`, but
 it does **not** formalize the physical interpretation. `lake build` is part of

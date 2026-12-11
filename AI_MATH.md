@@ -338,6 +338,17 @@ check the negative case: `A` is a subformula of `A→B` but is not derivable fro
 `A→B` alone. The proof-side search space is thus the same kind of object as the
 learner's finite class — a finite universe with a least fixed point.
 
+The fixed point can also be reached one round at a time. `modus_ponens_step`
+adds exactly the conclusions available from the current set,
+`closure_iterates(basis, k)` applies it \(k\) times, and `closure_depth(basis)`
+returns the least \(k\) at which the set stops growing. The tests check that
+`closure_iterates(basis, closure_depth(basis))` equals `closure(basis)` and that
+every earlier round is strictly smaller. Lean proves the corresponding
+equivalence: `Formula.derives_iff_mem_iterate` states that a formula is
+derivable exactly when it belongs to some finite iterate of `step`. Forward
+chaining and the inductive derivability relation are the same relation, so the
+bounded search really does enumerate the closure.
+
 ### 4.2 Checked derivations are sound
 
 The checker is syntactic. Its semantic counterpart is finite truth-table
@@ -476,6 +487,9 @@ with different status labels.
 - Finding a derivation by modus-ponens closure is a finite search.
 - The modus-ponens closure stays inside the finite subformula universe, and
   `derive` finds exactly its members within that universe's budget.
+- One-step forward chaining, iterated, reaches the closure in
+  `closure_depth(basis)` rounds, and derivability is exactly membership in some
+  finite iterate of the step (Lean: `Formula.derives_iff_mem_iterate`).
 - `entails` is finite truth-table entailment over the union of the variables in
   the basis and the target.
 - Every checked derivation is sound: its target is entailed by its basis.

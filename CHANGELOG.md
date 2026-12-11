@@ -41,7 +41,8 @@ All notable changes to this project are documented here. The format follows
   adversary, the exact identification sample count, the reachable version-space
   count that makes the learner a finite-state process, the finite subformula
   universe and modus-ponens closure, checked modus-ponens derivations found by
-  bounded search, finite truth-table semantics with a soundness cross-check and
+  bounded search, one-step forward chaining with an exact fixed-point depth,
+  finite truth-table semantics with a soundness cross-check and
   an explicit completeness gap, finite concept classes with shattering, growth,
   VC dimension, and the Sauer-Shelah bound checked on finite classes, and finite
   game trees valued by backward induction with an exhaustive pure-strategy
@@ -59,7 +60,9 @@ All notable changes to this project are documented here. The format follows
   (`card_le_of_shatters`, `shatters_univ`, `shatters_mono`), modus-ponens step
   extensivity and monotonicity (`Formula.subset_step`, `Formula.step_mono`),
   soundness of the inductive derivability relation
-  (`Formula.derives_sound`), and the game-tree value bounds
+  (`Formula.derives_sound`), the fixed-point equality between derivability and
+  the finite iterates of the step (`Formula.derives_iff_mem_iterate`), and the
+  game-tree value bounds
   (`Game.le_value_max_of_mem`, `Game.value_min_le_of_mem`) with the full-tree
   node and leaf counts (`Game.nodeCount_full`, `Game.leafCount_full`).
 - `model/phenomena.py`: phenomenon → canvas-operation map, exported publicly.

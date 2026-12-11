@@ -26,6 +26,8 @@ from model.ai_math import (
     automaton_count,
     check_derivation,
     closure,
+    closure_depth,
+    closure_iterates,
     derive,
     distinguishing_word,
     entails,
@@ -245,6 +247,10 @@ def main() -> None:
     print(f"closure       {len(closed)}")
     print(f"closed        {is_closed(closed)}")
     print(f"complete      {complete}")
+    print(f"depth         {closure_depth(basis)}")
+    print(f"iterate 0     {len(closure_iterates(basis, 0))}")
+    print(f"iterate 1     {len(closure_iterates(basis, 1))}")
+    print(f"iterate 2     {len(closure_iterates(basis, 2))}")
     print()
 
     print("== planning is finite backward induction ==")

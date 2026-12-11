@@ -18,7 +18,8 @@ and `AI_MATH.md`:
 * a class that shatters `m` inputs has at least `2^m` members; the full class
   shatters every set and shattering is downward closed;
 * every formula derivable from a basis by an inductive modus-ponens relation is
-  true under every valuation that satisfies the basis;
+  true under every valuation that satisfies the basis, and derivability is
+  exactly membership in some finite iterate of the modus-ponens step;
 * a finite game tree has a total backward-induction value, and a full binary
   tree of depth `d` has `2^(d+1) - 1` nodes and `2^d` leaves.
 
@@ -232,6 +233,85 @@ theorem derives_sound {basis : Finset Formula} {v : String → Bool}
   induction htarget with
   | premise hf => exact h _ hf
   | mp ha hb hmp iha ihb => exact mp_sound iha ihb hmp
+
+/-- One forward-chaining step preserves derivability. -/
+theorem step_derives {basis S : Finset Formula}
+    (h : ∀ f ∈ S, Derives basis f) : ∀ f ∈ step S, Derives basis f := by
+  intro f hf
+  simp only [step, Finset.mem_union, Finset.mem_biUnion] at hf
+  rcases hf with hf | ⟨g, hg, hfg⟩
+  · exact h f hf
+  · cases g with
+    | var s => simp at hfg
+    | impl a b =>
+        by_cases ha : a ∈ S
+        · simp only [ha, ite_true, Finset.mem_singleton] at hfg
+          exact hfg ▸ Derives.mp (h a ha) (h (impl a b) hg) (Or.inl rfl)
+        · simp [ha] at hfg
+
+/-- Every member of every finite iterate of `step` is derivable. -/
+theorem derives_of_mem_iterate {basis : Finset Formula} :
+    ∀ (k : ℕ) {f : Formula}, f ∈ step^[k] basis → Derives basis f := by
+  intro k
+  induction k with
+  | zero =>
+      intro f hf
+      simpa using (Derives.premise (basis := basis) hf)
+  | succ k ih =>
+      intro f hf
+      rw [Function.iterate_succ_apply'] at hf
+      exact step_derives (fun g hg => ih hg) f hf
+
+/-- One more step contains the previous iterate. -/
+theorem iterate_subset_succ (S : Finset Formula) (k : ℕ) :
+    step^[k] S ⊆ step^[k + 1] S := by
+  induction k with
+  | zero => simpa using subset_step S
+  | succ k ih =>
+      rw [Function.iterate_succ_apply', Function.iterate_succ_apply']
+      exact step_mono ih
+
+/-- Iterates grow monotonically with the number of steps. -/
+theorem iterate_mono (S : Finset Formula) {i j : ℕ} (h : i ≤ j) :
+    step^[i] S ⊆ step^[j] S := by
+  obtain ⟨d, rfl⟩ := Nat.exists_eq_add_of_le h
+  clear h
+  induction d with
+  | zero => exact subset_rfl
+  | succ d ih =>
+      rw [Nat.add_succ]
+      exact fun x hx => iterate_subset_succ S (i + d) (ih hx)
+
+/-- A modus-ponens conclusion is present after one step. -/
+theorem mem_step_of_mp {S : Finset Formula} {a b c : Formula}
+    (ha : a ∈ S) (hb : b ∈ S) (h : ModusPonens a b c) : c ∈ step S := by
+  rcases h with h | h
+  · subst h
+    simp only [step, Finset.mem_union, Finset.mem_biUnion]
+    exact Or.inr ⟨impl a c, hb, by simp [ha]⟩
+  · subst h
+    simp only [step, Finset.mem_union, Finset.mem_biUnion]
+    exact Or.inr ⟨impl b c, ha, by simp [hb]⟩
+
+/-- Every derivable formula occurs in some finite iterate of `step`. -/
+theorem mem_iterate_of_derives {basis : Finset Formula} {f : Formula}
+    (h : Derives basis f) : ∃ k, f ∈ step^[k] basis := by
+  induction h with
+  | premise hf => exact ⟨0, by simpa using hf⟩
+  | mp ha hb hmp iha ihb =>
+      obtain ⟨i, hi⟩ := iha
+      obtain ⟨j, hj⟩ := ihb
+      refine ⟨max i j + 1, ?_⟩
+      rw [Function.iterate_succ_apply']
+      exact mem_step_of_mp
+        (iterate_mono basis (Nat.le_max_left i j) hi)
+        (iterate_mono basis (Nat.le_max_right i j) hj) hmp
+
+/-- The inductive derivability relation is exactly the union of the finite
+iterates of `step`: forward chaining and derivability agree. -/
+theorem derives_iff_mem_iterate {basis : Finset Formula} {f : Formula} :
+    Derives basis f ↔ ∃ k, f ∈ step^[k] basis :=
+  ⟨mem_iterate_of_derives, fun ⟨k, hk⟩ => derives_of_mem_iterate k hk⟩
 
 end Formula
 

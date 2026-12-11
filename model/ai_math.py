@@ -23,7 +23,7 @@ from __future__ import annotations
 import itertools
 import math
 from collections import deque
-from collections.abc import Mapping, Sequence
+from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from typing import TypeGuard, cast
 
@@ -1362,6 +1362,64 @@ def closure(basis: Sequence[Formula]) -> frozenset[Formula]:
     return frozenset(known)
 
 
+def modus_ponens_step(known: Iterable[Formula]) -> frozenset[Formula]:
+    """Return ``known`` plus every immediate modus-ponens conclusion.
+
+    This is one round of forward chaining. It is the finite operator whose
+    least fixed point :func:`closure` computes.
+
+    Raises:
+        ValueError: If an entry is not a formula.
+    """
+    known_set: set[Formula] = set()
+    for formula in known:
+        known_set.add(_require_formula(formula, "formula"))
+    added = set(known_set)
+    for formula in known_set:
+        parts = _implication_parts(formula)
+        if parts is not None and parts[0] in known_set:
+            added.add(parts[1])
+    return frozenset(added)
+
+
+def closure_iterates(basis: Sequence[Formula], steps: int) -> frozenset[Formula]:
+    """Return ``steps`` rounds of forward chaining applied to ``basis``.
+
+    ``closure_iterates(basis, 0)`` is the basis, and each further round is one
+    application of :func:`modus_ponens_step`. The result is exactly the
+    ``steps``-th finite iterate whose union is :func:`closure`.
+
+    Raises:
+        ValueError: If a basis entry or ``steps`` is invalid.
+    """
+    steps = _index(steps, 0, "steps")
+    known = frozenset(_require_formula(formula, "basis entry") for formula in basis)
+    for _ in range(steps):
+        known = modus_ponens_step(known)
+    return known
+
+
+def closure_depth(basis: Sequence[Formula]) -> int:
+    """Return the number of rounds until forward chaining reaches a fixed point.
+
+    The returned ``k`` is the least number with
+    ``closure_iterates(basis, k) == closure_iterates(basis, k + 1)``. Because
+    every round stays inside the finite subformula universe, the loop
+    terminates.
+
+    Raises:
+        ValueError: If a basis entry is not a formula.
+    """
+    known = closure_iterates(basis, 0)
+    depth = 0
+    while True:
+        advanced = modus_ponens_step(known)
+        if advanced == known:
+            return depth
+        known = advanced
+        depth += 1
+
+
 def is_closed(formulas: Sequence[Formula]) -> bool:
     """Return whether ``formulas`` is closed under modus ponens.
 
@@ -1872,6 +1930,8 @@ __all__ = [
     "automaton_count",
     "check_derivation",
     "closure",
+    "closure_depth",
+    "closure_iterates",
     "consistent_with",
     "derive",
     "distinguishing_word",
@@ -1905,6 +1965,7 @@ __all__ = [
     "min_strategy_count",
     "minimax",
     "modus_ponens",
+    "modus_ponens_step",
     "nerode_state_count",
     "optimal_move",
     "predict",
