@@ -15,6 +15,7 @@ and `AI_MATH.md`:
   and `k` symbols with a fixed start state, and running a concatenation runs
   the pieces in order;
 * the Myhill-Nerode quotient of an `n`-state automaton has at most `n` states;
+* complementing the accepting set complements the accepted language;
 * a deterministic Mealy machine has `(n * m) ^ (n * k)` tables on `n` states,
   `k` inputs, and `m` outputs, and its run emits one output per input symbol;
 * a Boolean hypothesis on `n` features is a function `(Fin n → Bool) → Bool`;
@@ -83,6 +84,17 @@ theorem runTable_append (δ : TransitionTable n k) (q : Fin n)
   | cons a u ih =>
       simp only [List.cons_append, runTable]
       exact ih (δ (q, a))
+
+/-- A word is accepted from a state when the run ends in the accepting set. -/
+def accepts (δ : TransitionTable n k) (F : Finset (Fin n)) (q : Fin n)
+    (w : List (Fin k)) : Prop :=
+  runTable δ q w ∈ F
+
+/-- Complementing the accepting set complements acceptance. -/
+theorem accepts_compl (δ : TransitionTable n k) (F : Finset (Fin n))
+    (q : Fin n) (w : List (Fin k)) :
+    accepts δ (Finset.univ \ F) q w ↔ ¬ accepts δ F q w := by
+  simp [accepts]
 
 /-- Right congruence: two states are Nerode-equivalent when no word separates
 them by acceptance. -/

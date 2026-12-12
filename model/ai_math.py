@@ -6,7 +6,9 @@ part that is a stance:
 - **Exact part.** A deterministic agent with finitely many states and actions is
   a finite function. A deterministic automaton is a finite transition table, and
   running it is a finite fold; its Myhill-Nerode quotient is a finite partition,
-  so the minimal machine is a finite object too. A deterministic transducer is
+  so the minimal machine is a finite object too, and complement and the
+  reachable product keep the class of finite automata closed under the Boolean
+  language operations. A deterministic transducer is
   a pair of finite tables, one for the next state and one for the emitted
   symbol; running it emits while it folds. A finite learner searches a finite
   class of functions, and its capacity is measured by finite shattering. A proof
@@ -26,7 +28,7 @@ from __future__ import annotations
 import itertools
 import math
 from collections import deque
-from collections.abc import Iterable, Mapping, Sequence
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from typing import TypeGuard, cast
 
@@ -597,6 +599,124 @@ def accepted_words_of_length(automaton: FiniteAutomaton, length: int) -> int:
                     next_counts[automaton.step(state, symbol)] += count
         counts = next_counts
     return sum(counts[state] for state in automaton.accepting)
+
+
+# Regular-language operations ------------------------------------------------
+
+
+def complement_automaton(automaton: FiniteAutomaton) -> FiniteAutomaton:
+    """Return an automaton accepting exactly the words the input rejects.
+
+    The transition table is unchanged and the accepting set is replaced by its
+    complement within the state set.
+
+    Raises:
+        ValueError: If ``automaton`` is not a finite automaton.
+    """
+    automaton = _require_automaton(automaton)
+    accepting = frozenset(automaton.accepting)
+    return FiniteAutomaton(
+        automaton.states,
+        automaton.alphabet,
+        automaton.transition,
+        automaton.start,
+        tuple(state for state in automaton.states if state not in accepting),
+    )
+
+
+def _product_automaton(
+    left: FiniteAutomaton,
+    right: FiniteAutomaton,
+    keep: Callable[[bool, bool], bool],
+) -> FiniteAutomaton:
+    """Return the reachable product automaton with accepting predicate ``keep``."""
+    left = _require_automaton(left)
+    right = _require_automaton(right)
+    if set(left.alphabet) != set(right.alphabet):
+        raise ValueError("automata must use the same alphabet")
+
+    pairs: list[tuple[str, str]] = [(left.start, right.start)]
+    index = {pairs[0]: 0}
+    cursor = 0
+    while cursor < len(pairs):
+        first, second = pairs[cursor]
+        cursor += 1
+        for symbol in left.alphabet:
+            target = (left.step(first, symbol), right.step(second, symbol))
+            if target not in index:
+                index[target] = len(pairs)
+                pairs.append(target)
+                if len(pairs) > MAX_AUTOMATON_STATES:
+                    raise ValueError(
+                        "product automaton has more than "
+                        f"{MAX_AUTOMATON_STATES} reachable states"
+                    )
+
+    names = {pair: f"p{i}" for i, pair in enumerate(pairs)}
+    states = tuple(names[pair] for pair in pairs)
+    transition: list[tuple[str, str, str]] = []
+    for first, second in pairs:
+        source = names[(first, second)]
+        for symbol in left.alphabet:
+            target = (left.step(first, symbol), right.step(second, symbol))
+            transition.append((source, symbol, names[target]))
+    accepting = tuple(
+        names[(first, second)]
+        for first, second in pairs
+        if keep(first in left.accepting, second in right.accepting)
+    )
+    return FiniteAutomaton(
+        states,
+        left.alphabet,
+        tuple(transition),
+        names[(left.start, right.start)],
+        accepting,
+    )
+
+
+def union_automata(left: FiniteAutomaton, right: FiniteAutomaton) -> FiniteAutomaton:
+    """Return an automaton accepting the union of the two languages.
+
+    The construction is the reachable product of the two machines; a word is
+    accepted when either side accepts it.
+
+    Raises:
+        ValueError: If an input is not an automaton, the alphabets differ, or
+            the reachable product exceeds :data:`MAX_AUTOMATON_STATES`.
+    """
+    return _product_automaton(left, right, lambda a, b: a or b)
+
+
+def intersection_automata(left: FiniteAutomaton, right: FiniteAutomaton) -> FiniteAutomaton:
+    """Return an automaton accepting the intersection of the two languages.
+
+    A word is accepted when both sides accept it.
+
+    Raises:
+        ValueError: If an input is not an automaton, the alphabets differ, or
+            the reachable product exceeds :data:`MAX_AUTOMATON_STATES`.
+    """
+    return _product_automaton(left, right, lambda a, b: a and b)
+
+
+def difference_automata(left: FiniteAutomaton, right: FiniteAutomaton) -> FiniteAutomaton:
+    """Return an automaton accepting words in ``left`` but not in ``right``.
+
+    Raises:
+        ValueError: If an input is not an automaton, the alphabets differ, or
+            the reachable product exceeds :data:`MAX_AUTOMATON_STATES`.
+    """
+    return _product_automaton(left, right, lambda a, b: a and not b)
+
+
+def symmetric_difference_automata(left: FiniteAutomaton, right: FiniteAutomaton) -> FiniteAutomaton:
+    """Return an automaton accepting words in exactly one of the languages.
+
+    Raises:
+        ValueError: If an input is not an automaton, the alphabets differ, or
+            the reachable product exceeds :data:`MAX_AUTOMATON_STATES`.
+    """
+    return _product_automaton(left, right, lambda a, b: a != b)
 
 
 # Finite transducers ---------------------------------------------------------
@@ -2227,8 +2347,10 @@ __all__ = [
     "closure",
     "closure_depth",
     "closure_iterates",
+    "complement_automaton",
     "consistent_with",
     "derive",
+    "difference_automata",
     "distinguishing_word",
     "entails",
     "evaluate",
@@ -2246,6 +2368,7 @@ __all__ = [
     "halving_run",
     "hypothesis_count",
     "identification_samples",
+    "intersection_automata",
     "is_closed",
     "is_formula",
     "is_game",
@@ -2281,9 +2404,11 @@ __all__ = [
     "shatters",
     "strategy_value",
     "subformulas",
+    "symmetric_difference_automata",
     "transition_count",
     "truth_table",
     "unanimous_prediction",
+    "union_automata",
     "union_bound",
     "vc_dimension",
     "vc_dimension_full",

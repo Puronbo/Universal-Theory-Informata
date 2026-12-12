@@ -118,6 +118,16 @@ remain. The Lean mirror proves that the quotient has at most \(n\) states
 (`natCard_nerode_quotient_le`); the partition refinement itself is checked in
 Python.
 
+The language algebra is closed under complement and the reachable product:
+`complement_automaton` swaps accepting and non-accepting states, while
+`union_automata`, `intersection_automata`, `difference_automata`, and
+`symmetric_difference_automata` build the reachable product and accept by the
+corresponding Boolean combination. A product is rejected if the alphabets
+differ or if it would exceed `MAX_AUTOMATON_STATES` reachable pairs. Tests
+enumerate all words up to a fixed length and compare each construction to the
+Boolean combination of the inputs. Lean records complement acceptance as
+`accepts_compl`; the product constructions are checked in Python.
+
 The model is deliberately narrow: deterministic automata only, with at most
 `MAX_AUTOMATON_STATES` states and `MAX_AUTOMATON_SYMBOLS` symbols. Nondeterminism,
 \(\varepsilon\)-moves, and infinite words are not covered.
@@ -533,6 +543,9 @@ with different status labels.
 - The minimal deterministic automaton is computable by quotienting the
   reachable states by Myhill-Nerode equivalence, and it has exactly
   `nerode_state_count` states.
+- Complement, union, intersection, difference, and symmetric difference of
+  finite languages are computed exactly, by swapping accepting states or by the
+  reachable product construction.
 - The number of accepted words of each finite length is computed exactly by
   dynamic programming.
 - A class that shatters \(m\) inputs has at least \(2^m\) members.
@@ -580,6 +593,9 @@ with different status labels.
 - That the Lean development formalizes the full partition-refinement
   minimization algorithm. It proves the quotient state-count bound; the
   construction is checked against exhaustive word enumeration in Python.
+- That the Lean development mirrors the union and intersection products. It
+  records complement acceptance; the product constructions are checked against
+  exhaustive word enumeration in Python.
 - That the module formalizes the Sauer-Shelah inequality or a probabilistic
   generalization bound. It enumerates finite growth and checks the bound on
   small classes; the probability statement is out of scope.

@@ -29,6 +29,7 @@ from model.ai_math import (
     closure,
     closure_depth,
     closure_iterates,
+    complement_automaton,
     derive,
     distinguishing_word,
     entails,
@@ -71,6 +72,7 @@ from model.ai_math import (
     strategy_value,
     truth_table,
     unanimous_prediction,
+    union_automata,
     vc_dimension,
     vc_dimension_full,
     version_space,
@@ -141,6 +143,10 @@ def main() -> None:
     )
     minimal = minimize_automaton(redundant)
     print(f"minimized     {len(redundant.states)} -> {len(minimal.states)} states")
+    odd = complement_automaton(even)
+    together = union_automata(even, odd)
+    print(f"complement    odd accepts a: {odd.accepts(('a',))}")
+    print(f"union         {len(together.states)} states")
     print()
 
     print("== a transducer emits while it moves ==")

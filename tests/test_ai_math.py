@@ -33,8 +33,10 @@ from model.ai_math import (
     closure,
     closure_depth,
     closure_iterates,
+    complement_automaton,
     consistent_with,
     derive,
+    difference_automata,
     distinguishing_word,
     entails,
     evaluate,
@@ -52,6 +54,7 @@ from model.ai_math import (
     halving_run,
     hypothesis_count,
     identification_samples,
+    intersection_automata,
     is_closed,
     is_formula,
     is_game,
@@ -87,9 +90,11 @@ from model.ai_math import (
     shatters,
     strategy_value,
     subformulas,
+    symmetric_difference_automata,
     transition_count,
     truth_table,
     unanimous_prediction,
+    union_automata,
     union_bound,
     vc_dimension,
     vc_dimension_full,
@@ -499,6 +504,11 @@ def test_automaton_methods_reject_bad_inputs() -> None:
         lambda: nerode_state_count("bad"),
         lambda: is_minimal("bad"),
         lambda: minimize_automaton("bad"),
+        lambda: complement_automaton("bad"),
+        lambda: union_automata("bad", even_length_automaton()),
+        lambda: intersection_automata(even_length_automaton(), "bad"),
+        lambda: difference_automata("bad", "bad"),
+        lambda: symmetric_difference_automata("bad", even_length_automaton()),
         lambda: accepted_words_of_length("bad", 0),
         lambda: accepted_words_of_length(even_length_automaton(), -1),
         lambda: accepted_words_of_length(even_length_automaton(), True),
@@ -583,6 +593,127 @@ def test_minimization_of_the_empty_language_is_one_state() -> None:
     assert len(minimal.states) == 1
     assert minimal.accepts(()) is False
     assert minimal.accepts(("a", "a")) is False
+
+
+def even_a_count_automaton() -> FiniteAutomaton:
+    """Accept words over ``a`` and ``b`` with an even number of ``a`` symbols."""
+    return FiniteAutomaton(
+        ("even", "odd"),
+        ("a", "b"),
+        (
+            ("even", "a", "odd"),
+            ("even", "b", "even"),
+            ("odd", "a", "even"),
+            ("odd", "b", "odd"),
+        ),
+        "even",
+        ("even",),
+    )
+
+
+def ends_with_a_automaton() -> FiniteAutomaton:
+    """Accept words over ``a`` and ``b`` whose last symbol is ``a``."""
+    return FiniteAutomaton(
+        ("start", "seen"),
+        ("a", "b"),
+        (
+            ("start", "a", "seen"),
+            ("start", "b", "start"),
+            ("seen", "a", "seen"),
+            ("seen", "b", "start"),
+        ),
+        "start",
+        ("seen",),
+    )
+
+
+def test_complement_automaton_swaps_acceptance() -> None:
+    automaton = even_a_count_automaton()
+    complement = complement_automaton(automaton)
+    complement_twice = complement_automaton(complement)
+    for length in range(5):
+        for word in itertools.product(automaton.alphabet, repeat=length):
+            assert complement.accepts(word) is (not automaton.accepts(word))
+            assert complement_twice.accepts(word) == automaton.accepts(word)
+
+
+def test_language_operations_match_boolean_combinations() -> None:
+    left = even_a_count_automaton()
+    right = ends_with_a_automaton()
+    union = union_automata(left, right)
+    intersection = intersection_automata(left, right)
+    difference = difference_automata(left, right)
+    symmetric = symmetric_difference_automata(left, right)
+    assert reachable_states(union) == union.states
+    for length in range(5):
+        for word in itertools.product(left.alphabet, repeat=length):
+            first = left.accepts(word)
+            second = right.accepts(word)
+            assert union.accepts(word) == (first or second)
+            assert intersection.accepts(word) == (first and second)
+            assert difference.accepts(word) == (first and not second)
+            assert symmetric.accepts(word) == (first != second)
+
+
+def test_language_operations_compose_with_minimization() -> None:
+    combined = intersection_automata(even_a_count_automaton(), ends_with_a_automaton())
+    minimal = minimize_automaton(combined)
+    assert len(minimal.states) == nerode_state_count(combined)
+    assert is_minimal(minimal)
+    for length in range(5):
+        for word in itertools.product(combined.alphabet, repeat=length):
+            assert minimal.accepts(word) == combined.accepts(word)
+
+
+def test_product_operations_reject_mismatched_alphabets() -> None:
+    one_symbol = FiniteAutomaton(
+        ("s",),
+        ("a",),
+        (("s", "a", "s"),),
+        "s",
+        (),
+    )
+    for operation in (
+        union_automata,
+        intersection_automata,
+        difference_automata,
+        symmetric_difference_automata,
+    ):
+        with pytest.raises(ValueError):
+            operation(even_a_count_automaton(), one_symbol)
+
+
+def test_product_operations_reject_oversized_products() -> None:
+    left = FiniteAutomaton(
+        ("s0", "s1", "s2"),
+        ("a", "b"),
+        (
+            ("s0", "a", "s1"),
+            ("s1", "a", "s2"),
+            ("s2", "a", "s0"),
+            ("s0", "b", "s0"),
+            ("s1", "b", "s1"),
+            ("s2", "b", "s2"),
+        ),
+        "s0",
+        (),
+    )
+    right = FiniteAutomaton(
+        ("t0", "t1", "t2"),
+        ("a", "b"),
+        (
+            ("t0", "a", "t0"),
+            ("t1", "a", "t1"),
+            ("t2", "a", "t2"),
+            ("t0", "b", "t1"),
+            ("t1", "b", "t2"),
+            ("t2", "b", "t0"),
+        ),
+        "t0",
+        (),
+    )
+    with pytest.raises(ValueError):
+        union_automata(left, right)
 
 
 # Finite transducers ---------------------------------------------------------
