@@ -8,7 +8,8 @@ part that is a stance:
   running it is a finite fold; its Myhill-Nerode quotient is a finite partition,
   so the minimal machine is a finite object too, and complement and the
   reachable product keep the class of finite automata closed under the Boolean
-  language operations. A deterministic transducer is
+  language operations; the transformations induced by words form a finite
+  transition monoid with at most `n ** n` elements. A deterministic transducer is
   a pair of finite tables, one for the next state and one for the emitted
   symbol; running it emits while it folds. A finite learner searches a finite
   class of functions, and its capacity is measured by finite shattering. A proof
@@ -270,6 +271,8 @@ MAX_AUTOMATON_STATES = 8
 MAX_AUTOMATON_SYMBOLS = 3
 
 MAX_WORD_LENGTH = 16
+
+MAX_TRANSITION_MONOID_SIZE = 4096
 
 
 @dataclass(frozen=True)
@@ -573,6 +576,55 @@ def is_minimal(automaton: FiniteAutomaton) -> bool:
     return len(reachable) == len(automaton.states) and nerode_state_count(automaton) == len(
         automaton.states
     )
+
+
+def transition_monoid(automaton: FiniteAutomaton) -> frozenset[tuple[int, ...]]:
+    """Return the transition monoid of a finite automaton.
+
+    Each input word induces a transformation of the state set, mapping every
+    state to the state reached by running the word from it. The transition
+    monoid is the set of all such transformations, including the identity of
+    the empty word, closed under composition. Transformations are tuples of
+    state indices in the order of ``automaton.states``.
+
+    The search is a breadth-first closure over the alphabet's transformations
+    and stops with an error above :data:`MAX_TRANSITION_MONOID_SIZE`.
+
+    Raises:
+        ValueError: If ``automaton`` is not a finite automaton, or the monoid
+            exceeds the supported size.
+    """
+    automaton = _require_automaton(automaton)
+    positions = {state: index for index, state in enumerate(automaton.states)}
+    generators = tuple(
+        tuple(positions[automaton.step(state, symbol)] for state in automaton.states)
+        for symbol in automaton.alphabet
+    )
+    identity = tuple(range(len(automaton.states)))
+    monoid = {identity}
+    queue = deque([identity])
+    while queue:
+        transformation = queue.popleft()
+        for generator in generators:
+            composed = tuple(generator[image] for image in transformation)
+            if composed not in monoid:
+                monoid.add(composed)
+                if len(monoid) > MAX_TRANSITION_MONOID_SIZE:
+                    raise ValueError(
+                        "transition monoid exceeds " f"{MAX_TRANSITION_MONOID_SIZE} elements"
+                    )
+                queue.append(composed)
+    return frozenset(monoid)
+
+
+def transition_monoid_size(automaton: FiniteAutomaton) -> int:
+    """Return the number of transformations in the transition monoid.
+
+    Raises:
+        ValueError: If ``automaton`` is not a finite automaton, or the monoid
+            exceeds :data:`MAX_TRANSITION_MONOID_SIZE`.
+    """
+    return len(transition_monoid(automaton))
 
 
 def accepted_words_of_length(automaton: FiniteAutomaton, length: int) -> int:
@@ -2406,6 +2458,8 @@ __all__ = [
     "subformulas",
     "symmetric_difference_automata",
     "transition_count",
+    "transition_monoid",
+    "transition_monoid_size",
     "truth_table",
     "unanimous_prediction",
     "union_automata",

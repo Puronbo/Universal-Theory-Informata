@@ -14,6 +14,7 @@ from model.ai_math import (
     MAX_FEATURES,
     MAX_GAME_DEPTH,
     MAX_STRATEGY_PAIRS,
+    MAX_TRANSITION_MONOID_SIZE,
     MAX_WORD_LENGTH,
     AdversaryRun,
     Derivation,
@@ -92,6 +93,8 @@ from model.ai_math import (
     subformulas,
     symmetric_difference_automata,
     transition_count,
+    transition_monoid,
+    transition_monoid_size,
     truth_table,
     unanimous_prediction,
     union_automata,
@@ -509,6 +512,8 @@ def test_automaton_methods_reject_bad_inputs() -> None:
         lambda: intersection_automata(even_length_automaton(), "bad"),
         lambda: difference_automata("bad", "bad"),
         lambda: symmetric_difference_automata("bad", even_length_automaton()),
+        lambda: transition_monoid("bad"),
+        lambda: transition_monoid_size("bad"),
         lambda: accepted_words_of_length("bad", 0),
         lambda: accepted_words_of_length(even_length_automaton(), -1),
         lambda: accepted_words_of_length(even_length_automaton(), True),
@@ -593,6 +598,67 @@ def test_minimization_of_the_empty_language_is_one_state() -> None:
     assert len(minimal.states) == 1
     assert minimal.accepts(()) is False
     assert minimal.accepts(("a", "a")) is False
+
+
+def test_transition_monoid_of_toggle_has_two_elements() -> None:
+    assert transition_monoid(even_length_automaton()) == frozenset({(0, 1), (1, 0)})
+    assert transition_monoid_size(even_length_automaton()) == 2
+
+
+def test_transition_monoid_is_closed_and_realized() -> None:
+    automaton = ends_with_a_automaton()
+    monoid = transition_monoid(automaton)
+    assert (0, 1) in monoid
+    size = len(automaton.states)
+    for first in monoid:
+        for second in monoid:
+            composed = tuple(second[first[index]] for index in range(size))
+            assert composed in monoid
+    realized = {
+        _word_transformation(automaton, word)
+        for length in range(4)
+        for word in itertools.product(automaton.alphabet, repeat=length)
+    }
+    assert realized == monoid
+    assert transition_monoid_size(automaton) == len(monoid)
+
+
+def test_transition_monoid_of_single_state_is_trivial() -> None:
+    automaton = FiniteAutomaton(
+        ("s",),
+        ("a",),
+        (("s", "a", "s"),),
+        "s",
+        (),
+    )
+    assert transition_monoid(automaton) == frozenset({(0,)})
+
+
+def test_transition_monoid_rejects_oversized_monoid() -> None:
+    assert MAX_AUTOMATON_STATES**MAX_AUTOMATON_STATES > MAX_TRANSITION_MONOID_SIZE
+    states = tuple(f"s{index}" for index in range(MAX_AUTOMATON_STATES))
+    cycle = tuple((index + 1) % MAX_AUTOMATON_STATES for index in range(MAX_AUTOMATON_STATES))
+    swap = (1, 0) + tuple(range(2, MAX_AUTOMATON_STATES))
+    transition = tuple(
+        (states[index], symbol, states[image[index]])
+        for symbol, image in (("a", cycle), ("b", swap))
+        for index in range(MAX_AUTOMATON_STATES)
+    )
+    automaton = FiniteAutomaton(states, ("a", "b"), transition, "s0", ())
+    with pytest.raises(ValueError):
+        transition_monoid(automaton)
+
+
+def _word_transformation(automaton: FiniteAutomaton, word: tuple[str, ...]) -> tuple[int, ...]:
+    """Return the state transformation induced by ``word``."""
+    positions = {state: index for index, state in enumerate(automaton.states)}
+    images: list[int] = []
+    for state in automaton.states:
+        current = state
+        for symbol in word:
+            current = automaton.step(current, symbol)
+        images.append(positions[current])
+    return tuple(images)
 
 
 def even_a_count_automaton() -> FiniteAutomaton:

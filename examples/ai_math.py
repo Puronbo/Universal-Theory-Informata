@@ -70,6 +70,7 @@ from model.ai_math import (
     sauer_shelah_bound,
     shatters,
     strategy_value,
+    transition_monoid_size,
     truth_table,
     unanimous_prediction,
     union_automata,
@@ -147,6 +148,7 @@ def main() -> None:
     together = union_automata(even, odd)
     print(f"complement    odd accepts a: {odd.accepts(('a',))}")
     print(f"union         {len(together.states)} states")
+    print(f"monoid        {transition_monoid_size(even)}")
     print()
 
     print("== a transducer emits while it moves ==")
