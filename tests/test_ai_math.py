@@ -97,6 +97,8 @@ from model.ai_math import (
     strategy_value,
     subformulas,
     symmetric_difference_automata,
+    syntactic_monoid,
+    syntactic_monoid_size,
     transition_count,
     transition_monoid,
     transition_monoid_size,
@@ -654,6 +656,65 @@ def test_transition_monoid_rejects_oversized_monoid() -> None:
     automaton = FiniteAutomaton(states, ("a", "b"), transition, "s0", ())
     with pytest.raises(ValueError):
         transition_monoid(automaton)
+
+
+def test_syntactic_monoid_of_parity_language_has_two_elements() -> None:
+    automaton = even_a_count_automaton()
+    assert syntactic_monoid(automaton) == frozenset({(0, 1), (1, 0)})
+    assert syntactic_monoid_size(automaton) == 2
+    assert syntactic_monoid_size(minimize_automaton(automaton)) == 2
+
+
+def test_syntactic_monoid_ignores_equivalent_and_redundant_states() -> None:
+    padded = FiniteAutomaton(
+        ("even", "odd", "even2"),
+        ("a", "b"),
+        (
+            ("even", "a", "odd"),
+            ("even", "b", "even2"),
+            ("odd", "a", "even"),
+            ("odd", "b", "odd"),
+            ("even2", "a", "odd"),
+            ("even2", "b", "even2"),
+        ),
+        "even",
+        ("even", "even2"),
+    )
+    assert transition_monoid_size(padded) > syntactic_monoid_size(padded)
+    assert syntactic_monoid_size(padded) == 2
+
+
+def test_syntactic_monoid_of_empty_language_is_trivial() -> None:
+    empty = FiniteAutomaton(
+        ("s", "t"),
+        ("a",),
+        (("s", "a", "t"), ("t", "a", "s")),
+        "s",
+        (),
+    )
+    assert syntactic_monoid(empty) == frozenset({(0,)})
+    assert syntactic_monoid_size(empty) == 1
+
+
+def test_syntactic_monoid_rejects_bad_inputs() -> None:
+    with pytest.raises(ValueError):
+        syntactic_monoid("bad")
+    with pytest.raises(ValueError):
+        syntactic_monoid_size("bad")
+
+
+def test_syntactic_monoid_rejects_oversized_quotient_monoid() -> None:
+    states = tuple(f"s{index}" for index in range(MAX_AUTOMATON_STATES))
+    cycle = tuple((index + 1) % MAX_AUTOMATON_STATES for index in range(MAX_AUTOMATON_STATES))
+    swap = (1, 0) + tuple(range(2, MAX_AUTOMATON_STATES))
+    transition = tuple(
+        (states[index], symbol, states[image[index]])
+        for symbol, image in (("a", cycle), ("b", swap))
+        for index in range(MAX_AUTOMATON_STATES)
+    )
+    automaton = FiniteAutomaton(states, ("a", "b"), transition, "s0", (states[0],))
+    with pytest.raises(ValueError):
+        syntactic_monoid_size(automaton)
 
 
 def _word_transformation(automaton: FiniteAutomaton, word: tuple[str, ...]) -> tuple[int, ...]:

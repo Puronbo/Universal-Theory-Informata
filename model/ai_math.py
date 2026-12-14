@@ -629,6 +629,37 @@ def transition_monoid_size(automaton: FiniteAutomaton) -> int:
     return len(transition_monoid(automaton))
 
 
+def syntactic_monoid(automaton: FiniteAutomaton) -> frozenset[tuple[int, ...]]:
+    """Return the syntactic monoid of the language as a set of transformations.
+
+    The syntactic monoid of a regular language is the transition monoid of its
+    minimal deterministic automaton. Minimizing first removes unreachable and
+    equivalent states, so the result depends only on the language: two minimal
+    machines for the same language give monoids that differ only by relabeling
+    the states, hence have the same cardinality. Transformations are tuples of
+    state indices in the order of the minimal machine's states.
+
+    Raises:
+        ValueError: If ``automaton`` is not a finite automaton, or the monoid
+            exceeds :data:`MAX_TRANSITION_MONOID_SIZE`.
+    """
+    return transition_monoid(minimize_automaton(automaton))
+
+
+def syntactic_monoid_size(automaton: FiniteAutomaton) -> int:
+    """Return the number of elements in the syntactic monoid of the language.
+
+    The size is a language invariant: machines with redundant or unreachable
+    states can have larger transition monoids, but minimization removes those
+    states before the monoid is computed.
+
+    Raises:
+        ValueError: If ``automaton`` is not a finite automaton, or the monoid
+            exceeds :data:`MAX_TRANSITION_MONOID_SIZE`.
+    """
+    return len(syntactic_monoid(automaton))
+
+
 def accepted_words_of_length(automaton: FiniteAutomaton, length: int) -> int:
     """Return the number of accepted words of the given length.
 
@@ -2766,6 +2797,8 @@ __all__ = [
     "strategy_value",
     "subformulas",
     "symmetric_difference_automata",
+    "syntactic_monoid",
+    "syntactic_monoid_size",
     "transition_count",
     "transition_monoid",
     "transition_monoid_size",

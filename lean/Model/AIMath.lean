@@ -11,6 +11,8 @@ and `AI_MATH.md`:
 * an agent is a function `α → β`, so there are `|β| ^ |α|` of them;
 * endomorphism composition is associative, and the transition monoid generated
   by any set of transformations on `n` states has at most `n ^ n` elements;
+* the transition monoid of a minimal quotient with at most `n` states also has
+  at most `n ^ n` elements, so the syntactic monoid fits the original bound;
 * a program of length `n` over `k` symbols is a function `Fin n → Fin k`;
 * a deterministic automaton has `n ^ (n * k) * 2 ^ n` instances on `n` states
   and `k` symbols with a fixed start state, and running a concatenation runs
@@ -63,6 +65,18 @@ theorem natCard_generated_submonoid_le (gens : Set (Function.End (Fin n))) :
     _ = n ^ n := by
       change Nat.card (Fin n → Fin n) = n ^ n
       rw [Nat.card_fun, Nat.card_fin]
+
+/-- The transition monoid of a machine with `m` states, where `m ≤ n` and
+`0 < n`, has at most `n ^ n` elements. This places the transition monoid of the
+minimal quotient inside the original machine's state bound. -/
+theorem natCard_syntactic_monoid_le {m n : ℕ} (hmn : m ≤ n) (hn : 0 < n)
+    (gens : Set (Function.End (Fin m))) :
+    Nat.card (Submonoid.closure gens) ≤ n ^ n := by
+  calc
+    Nat.card (Submonoid.closure gens) ≤ m ^ m :=
+      natCard_generated_submonoid_le gens
+    _ ≤ n ^ m := Nat.pow_le_pow_left hmn m
+    _ ≤ n ^ n := Nat.pow_le_pow_right hn hmn
 
 /-- A program of length `n` over `k` symbols. -/
 abbrev Program (k n : ℕ) := Fin n → Fin k
