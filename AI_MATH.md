@@ -192,10 +192,37 @@ counts as `card_mealy_tables` and `card_mealy_machines`.
 length as the input word, which Lean records as
 `runMealy_output_length`.
 
+A deterministic Moore machine instead labels states rather than transitions. It
+is a finite transition table together with a finite output table
+
+\[
+\delta:Q\times\Sigma\to Q,\qquad \lambda:Q\to\Gamma,
+\]
+
+so with \(n\) states, \(k\) inputs, and \(m\) outputs there are
+
+\[
+n^{nk}\,m^{n}
+\]
+
+tables and
+
+\[
+n\,\bigl(n^{nk}\,m^{n}\bigr)
+\]
+
+machines with a fixed start state. `moore_table_count` and `moore_count` return
+these counts, and tests enumerate every table on one and two states and match
+the formula. `MooreMachine.run` emits the start state's output and then one
+output per state reached, so a run is one symbol longer than its input;
+`compose` again pairs the state sets, and the composed output is read from the
+second machine's state. Lean proves the counts as `card_moore_tables` and
+`card_moore_machines`, and the run length as `runMoore_output_length`.
+
 The transducer model is likewise narrow: deterministic, total, synchronous
-Mealy machines on finite words, with the same size caps as the automaton. It
-does not cover Moore machines, partial transition tables, asynchronous outputs,
-or nondeterministic transducers.
+Mealy and Moore machines on finite words, with the same size caps as the
+automaton. It does not cover partial transition tables, asynchronous outputs, or
+nondeterministic transducers.
 
 ## 3. Learning is a finite search
 
@@ -546,6 +573,10 @@ with different status labels.
   is a finite pair of tables; there are \((nm)^{nk}\) tables and
   \(n\,(nm)^{nk}\) machines with a fixed start state, and its run emits exactly
   one output symbol per input symbol.
+- A deterministic Moore machine on \(n\) states, \(k\) inputs, and \(m\) outputs
+  is a finite transition table plus a state-label table; there are
+  \(n^{nk}\,m^{n}\) tables and \(n^{nk+1}\,m^{n}\) machines with a fixed start
+  state, and its run emits one more symbol than its input has symbols.
 - A bounded stack-machine run is a deterministic finite computation.
 - A Boolean hypothesis on \(n\) features is a truth table, and there are
   \(2^{2^n}\) of them.
@@ -618,8 +649,8 @@ with different status labels.
 - That the automaton model covers nondeterminism, \(\varepsilon\)-moves,
   infinite words, or minimization beyond the finite state count. It covers
   deterministic finite automata on finite words.
-- That the transducer model covers Moore machines, partial or asynchronous
-  outputs, or nondeterministic transducers. It covers total deterministic Mealy
+- That the transducer model covers partial or asynchronous outputs, or
+  nondeterministic transducers. It covers total deterministic Mealy and Moore
   machines on finite words.
 - That the Lean development formalizes the full partition-refinement
   minimization algorithm. It proves the quotient state-count bound; the

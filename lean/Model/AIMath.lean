@@ -21,6 +21,9 @@ and `AI_MATH.md`:
 * complementing the accepting set complements the accepted language;
 * a deterministic Mealy machine has `(n * m) ^ (n * k)` tables on `n` states,
   `k` inputs, and `m` outputs, and its run emits one output per input symbol;
+* a deterministic Moore machine has `n ^ (n * k) * m ^ n` tables on `n` states,
+  `k` inputs, and `m` outputs, and its run emits one more output than its input
+  has symbols;
 * a Boolean hypothesis on `n` features is a function `(Fin n → Bool) → Bool`;
 * a class that shatters `m` inputs has at least `2^m` members; the full class
   shatters every set and shattering is downward closed;
@@ -178,6 +181,34 @@ theorem runMealy_output_length (τ : MealyTable n k m) (q : Fin n)
   | nil => rfl
   | cons a w ih =>
       simp [runMealy, ih]
+
+/-- A Moore table: a transition table and an output table on states. -/
+abbrev MooreTable (n k m : ℕ) := (Fin n × Fin k → Fin n) × (Fin n → Fin m)
+
+/-- The number of Moore tables is `n ^ (n * k) * m ^ n`. -/
+theorem card_moore_tables (n k m : ℕ) :
+    Fintype.card (MooreTable n k m) = n ^ (n * k) * m ^ n := by
+  simp [MooreTable, Fintype.card_prod]
+
+/-- The number of Moore machines with a fixed start state is the number of
+tables times the number of start states: `n * (n ^ (n * k) * m ^ n)`. -/
+theorem card_moore_machines (n k m : ℕ) :
+    Fintype.card (Fin n × MooreTable n k m) = n * (n ^ (n * k) * m ^ n) := by
+  rw [Fintype.card_prod, card_moore_tables, Fintype.card_fin]
+
+/-- Run a Moore table from a state on a word, emitting the start state's output
+and then the output of every state reached. -/
+def runMoore (τ : MooreTable n k m) (q : Fin n) : List (Fin k) → List (Fin m)
+  | [] => [τ.2 q]
+  | a :: w => τ.2 q :: runMoore τ (τ.1 (q, a)) w
+
+/-- A Moore run emits one more output than its input has symbols. -/
+theorem runMoore_output_length (τ : MooreTable n k m) (q : Fin n)
+    (w : List (Fin k)) : (runMoore τ q w).length = w.length + 1 := by
+  induction w generalizing q with
+  | nil => rfl
+  | cons a w ih =>
+      simp [runMoore, ih]
 
 /-- A Boolean hypothesis on `n` features. -/
 abbrev Hypothesis (n : ℕ) := (Fin n → Bool) → Bool

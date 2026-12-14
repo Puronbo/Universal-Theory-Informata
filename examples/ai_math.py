@@ -21,6 +21,7 @@ from model.ai_math import (
     FiniteAutomaton,
     Instruction,
     MealyMachine,
+    MooreMachine,
     accepted_words_of_length,
     adversary_run,
     agent_count,
@@ -58,6 +59,8 @@ from model.ai_math import (
     min_node,
     minimax,
     minimize_automaton,
+    moore_count,
+    moore_table_count,
     nerode_state_count,
     optimal_move,
     predict,
@@ -167,6 +170,17 @@ def main() -> None:
     print(f"mealy tables  {mealy_table_count(2, 1, 2)}")
     print(f"mealy machines {mealy_count(2, 1, 2)}")
     print(f"run aaa       {toggle.run(('a', 'a', 'a'))}")
+    labelled = MooreMachine(
+        ("even", "odd"),
+        ("a",),
+        ("0", "1"),
+        (("even", "a", "odd"), ("odd", "a", "even")),
+        (("even", "0"), ("odd", "1")),
+        "even",
+    )
+    print(f"moore tables  {moore_table_count(2, 1, 2)}")
+    print(f"moore machines {moore_count(2, 1, 2)}")
+    print(f"moore run aaa {labelled.run(('a', 'a', 'a'))}")
     print()
 
     print("== a learner searches a finite truth-table class ==")
