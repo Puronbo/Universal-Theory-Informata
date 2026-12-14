@@ -9,7 +9,8 @@ part that is a stance:
   so the minimal machine is a finite object too, and complement and the
   reachable product keep the class of finite automata closed under the Boolean
   language operations; the transformations induced by words form a finite
-  transition monoid with at most `n ** n` elements. A deterministic transducer is
+  transition monoid with at most `n ** n` elements, and language equality of two
+  machines is decided on their reachable state pairs. A deterministic transducer is
   a pair of finite tables, one for the next state and one for the emitted
   symbol; running it emits while it folds. A finite learner searches a finite
   class of functions, and its capacity is measured by finite shattering. A proof
@@ -676,6 +677,92 @@ def complement_automaton(automaton: FiniteAutomaton) -> FiniteAutomaton:
     )
 
 
+def _reachable_pairs(left: FiniteAutomaton, right: FiniteAutomaton) -> tuple[
+    list[tuple[str, str]],
+    dict[tuple[str, str], tuple[tuple[str, str], str] | None],
+]:
+    """Return the reachable state pairs of two automata and their BFS parents.
+
+    Both automata must be valid and share an alphabet. ``parent[pair]`` is
+    either ``None`` for the start pair or the pair it was discovered from
+    together with the symbol that led there.
+
+    Raises:
+        ValueError: If an input is not an automaton, the alphabets differ, or
+            more than :data:`MAX_AUTOMATON_STATES` pairs are reachable.
+    """
+    left = _require_automaton(left)
+    right = _require_automaton(right)
+    if set(left.alphabet) != set(right.alphabet):
+        raise ValueError("automata must use the same alphabet")
+
+    start = (left.start, right.start)
+    pairs: list[tuple[str, str]] = [start]
+    parent: dict[tuple[str, str], tuple[tuple[str, str], str] | None] = {start: None}
+    cursor = 0
+    while cursor < len(pairs):
+        first, second = pairs[cursor]
+        cursor += 1
+        for symbol in left.alphabet:
+            target = (left.step(first, symbol), right.step(second, symbol))
+            if target not in parent:
+                parent[target] = ((first, second), symbol)
+                pairs.append(target)
+                if len(pairs) > MAX_AUTOMATON_STATES:
+                    raise ValueError(
+                        "product automaton has more than "
+                        f"{MAX_AUTOMATON_STATES} reachable states"
+                    )
+    return pairs, parent
+
+
+def equivalent_automata(left: FiniteAutomaton, right: FiniteAutomaton) -> bool:
+    """Return whether two automata accept exactly the same words.
+
+    Every word drives the pair of runs to a reachable pair of states, so the
+    languages are equal exactly when the two accepting predicates agree on all
+    reachable pairs. This checks that finite set directly.
+
+    Raises:
+        ValueError: If an input is not an automaton, the alphabets differ, or
+            more than :data:`MAX_AUTOMATON_STATES` pairs are reachable.
+    """
+    left = _require_automaton(left)
+    right = _require_automaton(right)
+    pairs, _ = _reachable_pairs(left, right)
+    return all((first in left.accepting) == (second in right.accepting) for first, second in pairs)
+
+
+def distinguishing_word_between(
+    left: FiniteAutomaton, right: FiniteAutomaton
+) -> tuple[str, ...] | None:
+    """Return a shortest word accepted by exactly one automaton, or ``None``.
+
+    A breadth-first search over reachable state pairs visits them in order of
+    increasing word length, so the first pair whose accepting predicates differ
+    yields a shortest distinguishing word. ``None`` means the two languages are
+    equal.
+
+    Raises:
+        ValueError: If an input is not an automaton, the alphabets differ, or
+            more than :data:`MAX_AUTOMATON_STATES` pairs are reachable.
+    """
+    left = _require_automaton(left)
+    right = _require_automaton(right)
+    pairs, parent = _reachable_pairs(left, right)
+    for pair in pairs:
+        first, second = pair
+        if (first in left.accepting) != (second in right.accepting):
+            word: list[str] = []
+            edge = parent[pair]
+            while edge is not None:
+                previous, symbol = edge
+                word.append(symbol)
+                edge = parent[previous]
+            return tuple(reversed(word))
+    return None
+
+
 def _product_automaton(
     left: FiniteAutomaton,
     right: FiniteAutomaton,
@@ -684,25 +771,7 @@ def _product_automaton(
     """Return the reachable product automaton with accepting predicate ``keep``."""
     left = _require_automaton(left)
     right = _require_automaton(right)
-    if set(left.alphabet) != set(right.alphabet):
-        raise ValueError("automata must use the same alphabet")
-
-    pairs: list[tuple[str, str]] = [(left.start, right.start)]
-    index = {pairs[0]: 0}
-    cursor = 0
-    while cursor < len(pairs):
-        first, second = pairs[cursor]
-        cursor += 1
-        for symbol in left.alphabet:
-            target = (left.step(first, symbol), right.step(second, symbol))
-            if target not in index:
-                index[target] = len(pairs)
-                pairs.append(target)
-                if len(pairs) > MAX_AUTOMATON_STATES:
-                    raise ValueError(
-                        "product automaton has more than "
-                        f"{MAX_AUTOMATON_STATES} reachable states"
-                    )
+    pairs, _ = _reachable_pairs(left, right)
 
     names = {pair: f"p{i}" for i, pair in enumerate(pairs)}
     states = tuple(names[pair] for pair in pairs)
@@ -2404,7 +2473,9 @@ __all__ = [
     "derive",
     "difference_automata",
     "distinguishing_word",
+    "distinguishing_word_between",
     "entails",
+    "equivalent_automata",
     "evaluate",
     "filter_space",
     "formula_universe",

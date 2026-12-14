@@ -39,7 +39,9 @@ from model.ai_math import (
     derive,
     difference_automata,
     distinguishing_word,
+    distinguishing_word_between,
     entails,
+    equivalent_automata,
     evaluate,
     filter_space,
     formula_universe,
@@ -514,6 +516,8 @@ def test_automaton_methods_reject_bad_inputs() -> None:
         lambda: symmetric_difference_automata("bad", even_length_automaton()),
         lambda: transition_monoid("bad"),
         lambda: transition_monoid_size("bad"),
+        lambda: equivalent_automata("bad", even_length_automaton()),
+        lambda: distinguishing_word_between("bad", even_length_automaton()),
         lambda: accepted_words_of_length("bad", 0),
         lambda: accepted_words_of_length(even_length_automaton(), -1),
         lambda: accepted_words_of_length(even_length_automaton(), True),
@@ -750,6 +754,13 @@ def test_product_operations_reject_mismatched_alphabets() -> None:
 
 
 def test_product_operations_reject_oversized_products() -> None:
+    left, right = oversized_product_pair()
+    with pytest.raises(ValueError):
+        union_automata(left, right)
+
+
+def oversized_product_pair() -> tuple[FiniteAutomaton, FiniteAutomaton]:
+    """Return two 3-state machines whose product has nine reachable pairs."""
     left = FiniteAutomaton(
         ("s0", "s1", "s2"),
         ("a", "b"),
@@ -778,8 +789,100 @@ def test_product_operations_reject_oversized_products() -> None:
         "t0",
         (),
     )
-    with pytest.raises(ValueError):
-        union_automata(left, right)
+    return left, right
+
+
+def test_equivalence_rejects_oversized_products() -> None:
+    left, right = oversized_product_pair()
+    for operation in (equivalent_automata, distinguishing_word_between):
+        with pytest.raises(ValueError):
+            operation(left, right)
+
+
+def test_equivalent_automata_agrees_with_exhaustive_word_search() -> None:
+    pairs = (
+        (even_a_count_automaton(), ends_with_a_automaton()),
+        (ends_with_a_automaton(), even_a_count_automaton()),
+        (even_a_count_automaton(), minimize_automaton(even_a_count_automaton())),
+        (even_a_count_automaton(), even_a_count_automaton()),
+    )
+    for left, right in pairs:
+        brute = all(
+            left.accepts(word) == right.accepts(word)
+            for length in range(6)
+            for word in itertools.product(left.alphabet, repeat=length)
+        )
+        assert equivalent_automata(left, right) == brute
+
+
+def test_equivalent_automata_sees_through_redundant_states() -> None:
+    empty_single = FiniteAutomaton(
+        ("s",),
+        ("a",),
+        (("s", "a", "s"),),
+        "s",
+        (),
+    )
+    empty_two = FiniteAutomaton(
+        ("s", "t"),
+        ("a",),
+        (("s", "a", "t"), ("t", "a", "s")),
+        "s",
+        (),
+    )
+    assert equivalent_automata(empty_single, empty_two)
+    assert distinguishing_word_between(empty_single, empty_two) is None
+
+
+def test_distinguishing_word_between_is_shortest_and_sound() -> None:
+    left = even_a_count_automaton()
+    right = ends_with_a_automaton()
+    word = distinguishing_word_between(left, right)
+    assert word is not None
+    assert left.accepts(word) != right.accepts(word)
+    for length in range(len(word)):
+        for shorter in itertools.product(left.alphabet, repeat=length):
+            assert left.accepts(shorter) == right.accepts(shorter)
+    assert distinguishing_word_between(right, left) is not None
+    assert distinguishing_word_between(left, left) is None
+
+
+def test_distinguishing_word_between_reconstructs_a_nonempty_witness() -> None:
+    even = FiniteAutomaton(
+        ("e", "o"),
+        ("a",),
+        (("e", "a", "o"), ("o", "a", "e")),
+        "e",
+        ("e",),
+    )
+    mod_four = FiniteAutomaton(
+        ("q0", "q1", "q2", "q3"),
+        ("a",),
+        (
+            ("q0", "a", "q1"),
+            ("q1", "a", "q2"),
+            ("q2", "a", "q3"),
+            ("q3", "a", "q0"),
+        ),
+        "q0",
+        ("q0",),
+    )
+    assert distinguishing_word_between(even, mod_four) == ("a", "a")
+    assert distinguishing_word_between(mod_four, even) == ("a", "a")
+    assert equivalent_automata(even, mod_four) is False
+
+
+def test_equivalence_rejects_mismatched_alphabets() -> None:
+    one_symbol = FiniteAutomaton(
+        ("s",),
+        ("a",),
+        (("s", "a", "s"),),
+        "s",
+        (),
+    )
+    for operation in (equivalent_automata, distinguishing_word_between):
+        with pytest.raises(ValueError):
+            operation(even_a_count_automaton(), one_symbol)
 
 
 # Finite transducers ---------------------------------------------------------

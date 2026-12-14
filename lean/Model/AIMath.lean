@@ -15,6 +15,8 @@ and `AI_MATH.md`:
 * a deterministic automaton has `n ^ (n * k) * 2 ^ n` instances on `n` states
   and `k` symbols with a fixed start state, and running a concatenation runs
   the pieces in order;
+* the reachable state pairs of two automata lie in `Fin n × Fin m`, so there are
+  at most `n * m` of them;
 * the Myhill-Nerode quotient of an `n`-state automaton has at most `n` states;
 * complementing the accepting set complements the accepted language;
 * a deterministic Mealy machine has `(n * m) ^ (n * k)` tables on `n` states,
@@ -109,6 +111,17 @@ theorem accepts_compl (δ : TransitionTable n k) (F : Finset (Fin n))
     (q : Fin n) (w : List (Fin k)) :
     accepts δ (Finset.univ \ F) q w ↔ ¬ accepts δ F q w := by
   simp [accepts]
+
+/-- The reachable state pairs of two machines form a subset of `Fin n × Fin m`,
+so there are at most `n * m` of them. -/
+theorem natCard_pair_subset_le (S : Set (Fin n × Fin m)) :
+    Nat.card S ≤ n * m := by
+  calc
+    Nat.card S ≤ Nat.card (Fin n × Fin m) :=
+      @Nat.card_le_card_of_injective _ _
+        (Finite.of_equiv (Fin n × Fin m) (Equiv.refl _))
+        (fun p => (p : Fin n × Fin m)) Subtype.coe_injective
+    _ = n * m := by rw [Nat.card_prod, Nat.card_fin, Nat.card_fin]
 
 /-- Right congruence: two states are Nerode-equivalent when no word separates
 them by acceptance. -/

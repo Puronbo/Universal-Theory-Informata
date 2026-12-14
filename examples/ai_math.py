@@ -32,7 +32,9 @@ from model.ai_math import (
     complement_automaton,
     derive,
     distinguishing_word,
+    distinguishing_word_between,
     entails,
+    equivalent_automata,
     filter_space,
     formula_universe,
     full_binary_tree,
@@ -149,6 +151,8 @@ def main() -> None:
     print(f"complement    odd accepts a: {odd.accepts(('a',))}")
     print(f"union         {len(together.states)} states")
     print(f"monoid        {transition_monoid_size(even)}")
+    print(f"equal         {equivalent_automata(redundant, minimal)}")
+    print(f"witness       {distinguishing_word_between(even, odd)}")
     print()
 
     print("== a transducer emits while it moves ==")
