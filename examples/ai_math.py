@@ -31,6 +31,7 @@ from model.ai_math import (
     closure_depth,
     closure_iterates,
     complement_automaton,
+    derivative_automaton,
     derive,
     distinguishing_word,
     distinguishing_word_between,
@@ -134,6 +135,7 @@ def main() -> None:
     print(f"nerode        {nerode_state_count(even)}")
     print(f"minimal       {is_minimal(even)}")
     print(f"accepted len5 {accepted_words_of_length(even, 5)}")
+    print(f"derivative aa {derivative_automaton(even, ('a', 'a')).accepts(())}")
     redundant = FiniteAutomaton(
         ("e0", "e1", "dead"),
         ("a", "b"),

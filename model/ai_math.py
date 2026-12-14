@@ -709,6 +709,28 @@ def complement_automaton(automaton: FiniteAutomaton) -> FiniteAutomaton:
     )
 
 
+def derivative_automaton(automaton: FiniteAutomaton, word: Sequence[str]) -> FiniteAutomaton:
+    """Return the derivative of the automaton's language by ``word``.
+
+    The derivative accepts exactly the suffixes ``suffix`` for which
+    ``word + suffix`` is accepted. The transition table and accepting set are
+    unchanged and the start state becomes the state reached by ``word``, so the
+    empty word is accepted exactly when the original accepts ``word``.
+
+    Raises:
+        ValueError: If ``automaton`` is not a finite automaton, or ``word`` is
+            not a sequence of input symbols.
+    """
+    automaton = _require_automaton(automaton)
+    return FiniteAutomaton(
+        automaton.states,
+        automaton.alphabet,
+        automaton.transition,
+        automaton.run(word),
+        automaton.accepting,
+    )
+
+
 def _reachable_pairs(left: FiniteAutomaton, right: FiniteAutomaton) -> tuple[
     list[tuple[str, str]],
     dict[tuple[str, str], tuple[tuple[str, str], str] | None],
@@ -2737,6 +2759,7 @@ __all__ = [
     "closure_iterates",
     "complement_automaton",
     "consistent_with",
+    "derivative_automaton",
     "derive",
     "difference_automata",
     "distinguishing_word",

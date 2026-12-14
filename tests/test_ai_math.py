@@ -37,6 +37,7 @@ from model.ai_math import (
     closure_iterates,
     complement_automaton,
     consistent_with,
+    derivative_automaton,
     derive,
     difference_automata,
     distinguishing_word,
@@ -769,6 +770,44 @@ def test_complement_automaton_swaps_acceptance() -> None:
         for word in itertools.product(automaton.alphabet, repeat=length):
             assert complement.accepts(word) is (not automaton.accepts(word))
             assert complement_twice.accepts(word) == automaton.accepts(word)
+
+
+def test_derivative_automaton_accepts_exactly_the_suffixes() -> None:
+    automaton = even_a_count_automaton()
+    for word in itertools.product(automaton.alphabet, repeat=2):
+        derivative = derivative_automaton(automaton, word)
+        assert derivative.accepting == automaton.accepting
+        assert derivative.transition == automaton.transition
+        for length in range(4):
+            for suffix in itertools.product(automaton.alphabet, repeat=length):
+                assert derivative.accepts(suffix) == automaton.accepts(word + suffix)
+
+
+def test_derivative_by_the_empty_word_is_the_language() -> None:
+    automaton = ends_with_a_automaton()
+    derivative = derivative_automaton(automaton, ())
+    assert equivalent_automata(derivative, automaton)
+    assert distinguishing_word_between(derivative, automaton) is None
+
+
+def test_derivative_composes_by_concatenation() -> None:
+    automaton = even_a_count_automaton()
+    twice = derivative_automaton(derivative_automaton(automaton, ("a",)), ("a",))
+    combined = derivative_automaton(automaton, ("a", "a"))
+    assert equivalent_automata(twice, combined)
+    assert is_minimal(derivative_automaton(automaton, ("a",)))
+
+
+def test_derivative_automaton_rejects_bad_inputs() -> None:
+    automaton = even_a_count_automaton()
+    with pytest.raises(ValueError):
+        derivative_automaton("bad", ())  # type: ignore[arg-type]
+    with pytest.raises(ValueError):
+        derivative_automaton(automaton, "aa")
+    with pytest.raises(ValueError):
+        derivative_automaton(automaton, 5)  # type: ignore[arg-type]
+    with pytest.raises(ValueError):
+        derivative_automaton(automaton, ("missing",))
 
 
 def test_language_operations_match_boolean_combinations() -> None:

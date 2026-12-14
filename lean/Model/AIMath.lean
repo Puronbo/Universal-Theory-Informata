@@ -17,6 +17,8 @@ and `AI_MATH.md`:
 * a deterministic automaton has `n ^ (n * k) * 2 ^ n` instances on `n` states
   and `k` symbols with a fixed start state, and running a concatenation runs
   the pieces in order;
+* accepting a suffix after running a prefix is accepting the concatenation, so
+  a language derivative is again a deterministic automaton;
 * the reachable state pairs of two automata lie in `Fin n × Fin m`, so there are
   at most `n * m` of them;
 * the Myhill-Nerode quotient of an `n`-state automaton has at most `n` states;
@@ -122,6 +124,13 @@ theorem runTable_append (δ : TransitionTable n k) (q : Fin n)
 def accepts (δ : TransitionTable n k) (F : Finset (Fin n)) (q : Fin n)
     (w : List (Fin k)) : Prop :=
   runTable δ q w ∈ F
+
+/-- Accepting a suffix after running a prefix is accepting the concatenation.
+This is the identity behind a language derivative. -/
+theorem accepts_run_append (δ : TransitionTable n k) (F : Finset (Fin n))
+    (q : Fin n) (u v : List (Fin k)) :
+    accepts δ F (runTable δ q u) v ↔ accepts δ F q (u ++ v) := by
+  simp [accepts, runTable_append]
 
 /-- Complementing the accepting set complements acceptance. -/
 theorem accepts_compl (δ : TransitionTable n k) (F : Finset (Fin n))
