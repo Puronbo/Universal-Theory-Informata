@@ -24,7 +24,7 @@ physical claim is introduced.
 | Source claim | Status | Where it lives |
 |---|---|---|
 | `1 / 0` yields infinitely many answers | **Rejected as stated.** `1 / 0` is undefined in the complex field; near a pole the limit is path-dependent. On the Riemann sphere, `1 / 0 = infinity` as one compactified point. | `model.mobius` models inversion and poles; `model.antithesis` models one-way limits |
-| The imaginary part is physically active but hidden | **Grounded.** A complex wave carries phase; intensity is `|psi|^2`. | `model.phase`: `intensity`, `phase_angle`, `wave_sample` |
+| The imaginary part is physically active but hidden | **Grounded.** A complex wave carries phase; intensity is `|psi|^2`. | `model.phase`: `intensity`, `phase_angle`, `wave_sample`; `lean/Model/Phase.lean` proves the phase and intensity identities |
 | Photon wavelength is "imaginary height" | **Corrected.** Wavelength is a real spatial period; phase is the imaginary coordinate conjugate to the real oscillation. | `model.phase`: `wavenumber_from_wavelength`, `phase_factor`, `imaginary_height` |
 | The vacuum is a perfect mirror | **Corrected.** The vacuum reacts without net cost; a ledger is a better metaphor than a mirror. | `model.antithesis` (entropy), `model.ternary` (net zero) |
 | The hidden register is exhausted energy | **Analogy.** Entropy is unavailable energy, not a literal registry. | `model.antithesis.entropy`, `model.clock.entropy_brake` |
@@ -54,6 +54,14 @@ Standard complex arithmetic for the "visible front / hidden back" language:
 This is the corrected version of "photon wavelength as imaginary height":
 wavelength is real width, phase is imaginary height, and observation sees the
 modulus.
+
+`lean/Model/Phase.lean` proves the core identities: the unit phase has norm and
+intensity one (`phaseFactor_norm`, `phaseFactor_normSq`), global phase leaves
+intensity unchanged (`intensity_globalPhase`), equal nonzero intensity makes the
+ratio a unit phase (`intensity_ratio_eq_one`), intensity is the Pythagorean
+quadratic form with the parallelogram law (`intensity_pythagorean`,
+`intensity_parallelogram`), and four quarter turns return the amplitude
+(`quarterTurn_order_four`).
 
 ### 3.2 `model.superoperator`
 
@@ -110,7 +118,8 @@ checked by a test, and none is a new physical claim.
 
    Conversely, for nonzero amplitudes, equal intensity means \(z/w\) has unit
    modulus. Intensity therefore forgets exactly the global \(U(1)\) phase; the
-   phase is active but invisible to a modulus measurement.
+   phase is active but invisible to a modulus measurement. Lean proves both
+   directions: `intensity_globalPhase` and `intensity_ratio_eq_one`.
 
 4. **The Liouvillian is traceless and negation-symmetric.** On eigen-operators
    \(|m\rangle\langle n|\) the eigenvalues are \(E_m-E_n\), so
@@ -196,7 +205,9 @@ checked by a test, and none is a new physical claim.
     \]
 
     So the observable layer is not merely a modulus; it is a real quadratic
-    form on the complex amplitude space.
+    form on the complex amplitude space. Lean proves the Pythagorean form and
+    the parallelogram law as `intensity_pythagorean` and
+    `intensity_parallelogram`.
 
 11. **The folded lattice has its own rank profile.** Labelling each complement
     orbit by \(\min(\operatorname{rank}(s),8-\operatorname{rank}(s))\) gives

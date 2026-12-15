@@ -131,6 +131,10 @@ All notable changes to this project are documented here. The format follows
   Hamiltonian is self-adjoint, that its kernel is the commutant, that the
   commutant is closed under sums and products, and that
   `Comm(Comm(Comm(H))) = Comm(H)`.
+- `lean/Model/Phase.lean`: Lean mirror of the phase layer — unit phase,
+  global-phase invariance of intensity, the unit ratio for equal intensity, the
+  Pythagorean form and parallelogram law for intensity, and the fourfold quarter
+  turn.
 - `model/symmetry_breaking.py`: classical double-well potential, stable minima,
   curvature, and a toy vacuum expectation value.
 - `model/spacebar.py`: candidate parameters of the press — Compton period,

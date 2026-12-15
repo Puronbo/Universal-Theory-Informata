@@ -18,3 +18,4 @@ import Model.Lattice
 import Model.InfoRecycling
 import Model.AIMath
 import Model.Superoperator
+import Model.Phase
