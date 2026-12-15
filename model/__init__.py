@@ -504,6 +504,7 @@ from model.stroboscopic import (
     strobe,
 )
 from model.superoperator import (
+    commutant_basis,
     commutant_dimension,
     commutator,
     commutes,
@@ -898,6 +899,7 @@ __all__ = [
     "pin_digits",
     "verify_prefix",
     # Superoperator
+    "commutant_basis",
     "commutant_dimension",
     "commutes",
     "commutator",

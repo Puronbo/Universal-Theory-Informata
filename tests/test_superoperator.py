@@ -5,6 +5,7 @@ import math
 import pytest
 
 from model import (
+    commutant_basis,
     commutant_dimension,
     commutator,
     commutes,
@@ -156,6 +157,47 @@ def test_commutant_dimension_is_sum_of_multiplicity_squares():
     assert commutant_dimension([1.0, 2.0, 2.0]) == 1 + 4
     assert commutant_dimension([1.0, 1.0, 2.0, 2.0]) == 4 + 4
     assert commutant_dimension([5.0, 5.0, 5.0, 5.0]) == 16
+
+
+def test_commutant_basis_matches_dimension_of_diagonal_spectra():
+    for spectrum in ([1.0, 2.0, 3.0], [1.0, 2.0, 2.0], [1.0, 1.0, 2.0, 2.0]):
+        hamiltonian = diagonal(spectrum)
+        basis = commutant_basis(hamiltonian)
+        assert len(basis) == commutant_dimension(spectrum)
+        for observable in basis:
+            assert commutes(hamiltonian, observable)
+
+
+def test_commutant_basis_of_a_cycle_is_its_polynomial_algebra():
+    hamiltonian = ((0.0, 1.0, 0.0), (0.0, 0.0, 1.0), (1.0, 0.0, 0.0))
+    basis = commutant_basis(hamiltonian)
+    assert len(basis) == 3
+    for observable in basis:
+        assert commutes(hamiltonian, observable)
+
+
+def test_commutant_basis_of_zero_matrix_is_all_matrices():
+    basis = commutant_basis(zero_matrix(2))
+    assert len(basis) == 4
+    for observable in basis:
+        assert commutes(zero_matrix(2), observable)
+
+
+def test_commutant_basis_handles_complex_entries_and_is_deterministic():
+    hamiltonian = ((1.0, 1.0j), (0.0, 1.0))
+    first = commutant_basis(hamiltonian)
+    second = commutant_basis(hamiltonian)
+    assert first == second
+    assert len(first) == 2
+    for observable in first:
+        assert commutes(hamiltonian, observable)
+
+
+def test_commutant_basis_rejects_bad_inputs():
+    with pytest.raises(ValueError):
+        commutant_basis("bad")
+    with pytest.raises(ValueError):
+        commutant_basis(diagonal([1.0]), -1.0)
 
 
 def test_liouvillian_is_a_derivation():

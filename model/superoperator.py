@@ -370,6 +370,74 @@ def zero_mode_pairs(
     )
 
 
+def commutant_basis(hamiltonian: Matrix, tolerance: float = 1e-12) -> tuple[Matrix, ...]:
+    """Return a basis of the matrices that commute with ``hamiltonian``.
+
+    The condition ``[H, A] = 0`` is a homogeneous linear system in the
+    ``size**2`` entries of ``A``. The system is row-reduced with partial
+    pivoting; pivots with magnitude at most ``tolerance`` are treated as zero,
+    and each free variable yields one basis matrix. The result is
+    deterministic: free variables are taken in index order.
+
+    The length of the result is the dimension of the commutant. For a diagonal
+    Hamiltonian with distinct eigenvalues of multiplicities ``m_i`` this is
+    ``sum(m_i**2)``, matching :func:`commutant_dimension`.
+
+    Raises:
+        ValueError: If ``hamiltonian`` is invalid or ``tolerance`` is negative.
+    """
+    tolerance = _validate_tolerance(tolerance)
+    size = _validate_matrix(hamiltonian, "hamiltonian")
+    width = size * size
+    rows: list[list[complex]] = []
+    for row_index in range(size):
+        for column_index in range(size):
+            row = [complex(0.0)] * width
+            for k in range(size):
+                row[k * size + column_index] += hamiltonian[row_index][k]
+                row[row_index * size + k] -= hamiltonian[k][column_index]
+            rows.append(row)
+
+    pivot_columns: list[tuple[int, int]] = []
+    pivot_row = 0
+    for column in range(width):
+        best = max(range(pivot_row, width), key=lambda index: abs(rows[index][column]))
+        if abs(rows[best][column]) <= tolerance:
+            continue
+        rows[pivot_row], rows[best] = rows[best], rows[pivot_row]
+        pivot = rows[pivot_row][column]
+        rows[pivot_row] = [entry / pivot for entry in rows[pivot_row]]
+        for index in range(width):
+            if index == pivot_row:
+                continue
+            factor = rows[index][column]
+            if abs(factor) <= tolerance:
+                continue
+            rows[index] = [
+                entry - factor * pivot_entry
+                for entry, pivot_entry in zip(rows[index], rows[pivot_row], strict=True)
+            ]
+        pivot_columns.append((pivot_row, column))
+        pivot_row += 1
+
+    pivots = {column for _, column in pivot_columns}
+    basis: list[Matrix] = []
+    for free in range(width):
+        if free in pivots:
+            continue
+        vector = [complex(0.0)] * width
+        vector[free] = complex(1.0)
+        for row_index, column in pivot_columns:
+            vector[column] = -rows[row_index][free]
+        basis.append(
+            tuple(
+                tuple(vector[row_index * size + column_index] for column_index in range(size))
+                for row_index in range(size)
+            )
+        )
+    return tuple(basis)
+
+
 def commutant_dimension(
     eigenvalues: Sequence[complex],
     tolerance: float = 1e-12,
@@ -384,6 +452,7 @@ def commutant_dimension(
 
 __all__ = [
     "Matrix",
+    "commutant_basis",
     "commutant_dimension",
     "commutes",
     "commutator",

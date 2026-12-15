@@ -30,7 +30,7 @@ physical claim is introduced.
 | The hidden register is exhausted energy | **Analogy.** Entropy is unavailable energy, not a literal registry. | `model.antithesis.entropy`, `model.clock.entropy_brake` |
 | Zeta zeros are the architecture | **Candidate only.** The Hilbert–Pólya spectral programme is real research, not a derivation of physics. | `model.prized_problems.zeta_partial` is numerical evidence only |
 | `26` dimensions or registers | **Not derived.** Bosonic string theory uses 26 dimensions; the Standard Model has roughly 26 free parameters. Neither is a prediction of this framework. | `model.duality`, `model.lattice` are taxonomies, not physics |
-| "Self-adjoint operator for self-adjoint operators" | **Grounded as linear algebra.** The Liouvillian is self-adjoint under the Hilbert–Schmidt product, and its kernel is the commutant. | `model.superoperator`: `liouvillian`, `zero_mode_pairs`, `commutant_dimension` |
+| "Self-adjoint operator for self-adjoint operators" | **Grounded as linear algebra.** The Liouvillian is self-adjoint under the Hilbert–Schmidt product, and its kernel is the commutant. | `model.superoperator`: `liouvillian`, `zero_mode_pairs`, `commutant_dimension`, `commutant_basis` |
 | Zero creates one | **Rejected as a mechanism.** Zero is a reference frame. Set theory contains zero; QFT excites the vacuum; cosmology borrows a fluctuation. | `model.ternary.VOID`, `model.duality`, `model.mobius` |
 | A four-step master cycle | **Not integrated.** It has no failure state and no measurable prediction. | None; recorded here as poetry |
 | DNA is a binary code | **Corrected.** DNA is quaternary (`A/T/C/G`) read in triplets, with error correction. | None; biology is outside the engine |
@@ -64,8 +64,11 @@ dependencies:
 - `hilbert_schmidt`, `dagger`, and `is_self_adjoint` make the self-adjointness
   statement checkable.
 - `liouvillian_eigenvalues` returns the transition frequencies `E_m - E_n`.
-- `zero_mode_pairs` and `commutant_dimension` describe the kernel: the
-  observables that commute with `H`.
+- `zero_mode_pairs` and `commutant_dimension` describe the kernel for a
+  diagonal Hamiltonian: the observables that commute with `H`.
+- `commutant_basis` returns an explicit basis of the commutant for an arbitrary
+  square matrix by row-reducing the linear system `[H, A] = 0`. Its length is
+  the commutant dimension, and the basis is deterministic.
 
 The zero-mode identity is the rigorous version of "the void observing itself":
 what survives the operator acting on its own algebra is the commutant, not a
@@ -170,6 +173,12 @@ checked by a test, and none is a new physical claim.
 
    Consequently the kernel — the commutant of \(H\) — is closed under matrix
    multiplication: if \(A\) and \(B\) are conserved, so is \(AB\).
+
+   Lean proves the derivation law (`liouvillian_mul`), identifies the kernel
+   with the commutant (`liouvillian_eq_zero_iff`), and closes the commutant
+   under sums and products (`add_mem_commutant`, `mul_mem_commutant`). The
+   commutant tower also stabilizes: `Comm(Comm(Comm(H))) = Comm(H)`
+   (`centralizer_triple`), so one double commutant is the last new step.
 
 10. **Intensity is a quadratic form.** For \(z=a+bi\),
 
@@ -282,8 +291,11 @@ fold-contraction law, binomial rank counts, and input validation.
 
 1. Can the phase layer be tied to the existing `impedance` complex response
    without turning the analogy into a claim?
-2. Is there a useful finite-dimensional model of the commutant tower
-   `L_H`, `L_{L_H}`, ... that stays within the standard library?
+2. ~~Is there a useful finite-dimensional model of the commutant tower
+   `L_H`, `L_{L_H}`, ... that stays within the standard library?~~
+   **Resolved in the matrix case.** `commutant_basis` computes each commutant
+   explicitly, and `centralizer_triple` proves
+   `Comm(Comm(Comm(H))) = Comm(H)`: the tower stabilizes after the second step.
 3. Which parts of the source's vacuum-ledger language survive contact with the
    existing entropy brake, and which are only metaphor?
 4. Should the `26` coincidence be recorded as a numerical curiosity or removed

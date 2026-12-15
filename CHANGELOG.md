@@ -122,9 +122,13 @@ All notable changes to this project are documented here. The format follows
   quarter-turn rotation, and the real/imaginary split.
 - `model/superoperator.py`: finite-dimensional commutator/Liouvillian,
   Hilbert–Schmidt self-adjointness, transition frequencies, commutant zero
-  modes, trace, the diagonal resolvent with pole validation, the Liouvillian
-  resolvent, and truncated oscillator operators that expose the boundary defect
-  in the canonical commutator.
+  modes, an explicit `commutant_basis` for any square matrix (by row-reducing
+  `[H, A] = 0`), trace, the diagonal resolvent with pole validation, the
+  Liouvillian resolvent, and truncated oscillator operators that expose the
+  boundary defect in the canonical commutator.
+- `lean/Model/Superoperator.lean`: Lean mirror proving that the Liouvillian is
+  a derivation, that its kernel is the commutant, that the commutant is closed
+  under sums and products, and that `Comm(Comm(Comm(H))) = Comm(H)`.
 - `model/symmetry_breaking.py`: classical double-well potential, stable minima,
   curvature, and a toy vacuum expectation value.
 - `model/spacebar.py`: candidate parameters of the press — Compton period,
@@ -244,7 +248,7 @@ All notable changes to this project are documented here. The format follows
 - `search_text` compiles regexes once.
 - README, module counts, commands, and validation status refreshed.
 - Closed the remaining coverage gaps: the test suite now covers every statement
-  and branch in `model/` (1592 tests, 100.00%).
+  and branch in `model/` (1597 tests, 100.00%).
 - `poincare_distance` rejects non-finite coordinates instead of treating a NaN
   denominator as zero distance.
 - Corrected the antithesis wording: the contraction `g(x) = r x` is invertible
