@@ -127,8 +127,10 @@ All notable changes to this project are documented here. The format follows
   Liouvillian resolvent, and truncated oscillator operators that expose the
   boundary defect in the canonical commutator.
 - `lean/Model/Superoperator.lean`: Lean mirror proving that the Liouvillian is
-  a derivation, that its kernel is the commutant, that the commutant is closed
-  under sums and products, and that `Comm(Comm(Comm(H))) = Comm(H)`.
+  a derivation, that it is self-adjoint for the Hilbert–Schmidt product when the
+  Hamiltonian is self-adjoint, that its kernel is the commutant, that the
+  commutant is closed under sums and products, and that
+  `Comm(Comm(Comm(H))) = Comm(H)`.
 - `model/symmetry_breaking.py`: classical double-well potential, stable minima,
   curvature, and a toy vacuum expectation value.
 - `model/spacebar.py`: candidate parameters of the press — Compton period,

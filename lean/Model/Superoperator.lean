@@ -14,6 +14,8 @@ This file proves the algebraic facts behind the framework's
 
 * `L_H` is additive and satisfies the derivation law
   `L_H(AB) = L_H(A) B + A L_H(B)`;
+* `L_H` is self-adjoint for the Hilbert–Schmidt inner product when `H` is
+  self-adjoint;
 * its kernel is exactly the commutant of `H`;
 * the commutant is closed under sums and products, and contains `0` and `1`;
 * the commutant operation is idempotent after one double commutant:
@@ -29,6 +31,9 @@ variable {R : Type*} [CommRing R]
 
 /-- The Liouvillian superoperator `L_H(A) = H * A - A * H`. -/
 def liouvillian (H A : Matrix n n R) : Matrix n n R := H * A - A * H
+
+/-- The Hilbert–Schmidt inner product `⟨A, B⟩ = tr(Aᴴ B)`. -/
+def hilbertSchmidt (A B : Matrix n n ℂ) : ℂ := (Matrix.conjTranspose A * B).trace
 
 /-- The commutant of `H`: the matrices that commute with `H`. -/
 def commutant (H : Matrix n n R) : Set (Matrix n n R) := {A | H * A = A * H}
@@ -64,6 +69,18 @@ theorem liouvillian_mul (H A B : Matrix n n R) :
     liouvillian H (A * B) = liouvillian H A * B + A * liouvillian H B := by
   simp only [liouvillian, mul_add, add_mul, sub_eq_add_neg]
   noncomm_ring
+
+/-- A self-adjoint Hamiltonian makes the Liouvillian self-adjoint for the
+Hilbert–Schmidt inner product. -/
+theorem hilbertSchmidt_liouvillian_self_adjoint
+    {H : Matrix n n ℂ} (hH : Matrix.conjTranspose H = H) (A B : Matrix n n ℂ) :
+    hilbertSchmidt (liouvillian H A) B = hilbertSchmidt A (liouvillian H B) := by
+  simp only [hilbertSchmidt, liouvillian, Matrix.conjTranspose_sub,
+    Matrix.conjTranspose_mul, hH, Matrix.trace_sub, Matrix.mul_sub, Matrix.sub_mul]
+  rw [Matrix.mul_assoc (Matrix.conjTranspose A) H B,
+    Matrix.mul_assoc H (Matrix.conjTranspose A) B,
+    Matrix.trace_mul_comm H (Matrix.conjTranspose A * B),
+    Matrix.mul_assoc (Matrix.conjTranspose A) B H]
 
 /-- The kernel of the Liouvillian is the commutant. -/
 theorem liouvillian_eq_zero_iff (H A : Matrix n n R) :

@@ -62,7 +62,9 @@ dependencies:
 
 - `commutator` / `liouvillian` implement `[H, A] = H A - A H`.
 - `hilbert_schmidt`, `dagger`, and `is_self_adjoint` make the self-adjointness
-  statement checkable.
+  statement checkable. Lean proves it: for a self-adjoint `H`,
+  `⟨L_H(A), B⟩ = ⟨A, L_H(B)⟩` for the Hilbert–Schmidt product
+  (`hilbertSchmidt_liouvillian_self_adjoint`).
 - `liouvillian_eigenvalues` returns the transition frequencies `E_m - E_n`.
 - `zero_mode_pairs` and `commutant_dimension` describe the kernel for a
   diagonal Hamiltonian: the observables that commute with `H`.
@@ -120,7 +122,8 @@ checked by a test, and none is a new physical claim.
    \]
 
    The zero eigenvalues are the diagonal and degenerate off-diagonal entries,
-   and every nonzero eigenvalue occurs with its negative.
+   and every nonzero eigenvalue occurs with its negative. Lean proves the
+   self-adjointness form directly (`hilbertSchmidt_liouvillian_self_adjoint`).
 
 5. **Commutant dimension.** If a diagonal Hamiltonian has distinct eigenvalues
    with multiplicities \(m_1,\dots,m_k\), the commutant is block diagonal and
