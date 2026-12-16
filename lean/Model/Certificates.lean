@@ -7,6 +7,7 @@ public import Model.AIMath
 public import Model.Phase
 public import Model.Superoperator
 public import Model.Mobius
+public import Model.MPOperator
 
 /-!
 # Certificates: concrete engine results checked in Lean
@@ -47,6 +48,12 @@ theorem mobius_apply_example :
 /-- The engine's inverse of `3` modulo `7` is `5`, and `3 * 5 = 1` in `ZMod 7`. -/
 theorem unit_inverse_three_seven : (3 : ZMod 7) * 5 = 1 := by
   decide
+
+/-- The engine's three test discriminants and labels: `(1, 1, 2)` is critical, `(1, 1, 3)` overdamped, `(1, 1, 1)` underdamped. -/
+theorem mp_regime_examples :
+    mpDiscriminant 1 1 2 = 0 ∧ mpDiscriminant 1 1 3 = 5 ∧
+      mpDiscriminant 1 1 1 = -3 := by
+  norm_num [mpDiscriminant]
 
 /-- `[diag(1, -1), E01] = 2 E01` in the engine and in Lean. -/
 theorem liouvillian_diag_offdiag :

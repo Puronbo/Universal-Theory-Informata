@@ -145,6 +145,11 @@ All notable changes to this project are documented here. The format follows
 - `lean/Model/Mobius.lean`: fractional linear maps as matrix actions —
   composition is matrix multiplication, scaling invariance, the reciprocal as an
   order-two matrix, and the fixed-point equation.
+- `lean/Model/MPOperator.lean`: the fold/unfold discriminant as mathlib's
+  `discrim`, the root formula `(λ ± √Δ)/(2α)` with Vieta, the unique double
+  root at `Δ = 0`, two distinct real roots at `Δ > 0`, and no real root at
+  `Δ < 0`. The last theorem is the honest boundary of the float model: it says
+  the real equation has no solution, not that the complex branch is verified.
 - `model/certify.py` and `lean/Model/Certificates.lean`: the certificate bridge.
   The generator reads concrete values from the engine, checks that the engine
   still produces them, and emits Lean facts for the same automaton table,

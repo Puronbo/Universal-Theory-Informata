@@ -21,4 +21,5 @@ import Model.Superoperator
 import Model.Phase
 import Model.Impedance
 import Model.Mobius
+import Model.MPOperator
 import Model.Certificates

@@ -23,7 +23,7 @@ import pathlib
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 
-from . import ai_math, mobius, phase, superoperator, unit_group
+from . import ai_math, mobius, mp_operator, phase, superoperator, unit_group
 
 __all__ = ["Certificate", "certificates", "render", "main", "DEFAULT_TARGET"]
 
@@ -40,6 +40,7 @@ public import Model.AIMath
 public import Model.Phase
 public import Model.Superoperator
 public import Model.Mobius
+public import Model.MPOperator
 
 /-!
 # Certificates: concrete engine results checked in Lean
@@ -197,6 +198,30 @@ def _liouvillian_certificate() -> Certificate:
     )
 
 
+def _mp_regime_certificate() -> Certificate:
+    return Certificate(
+        name="mp_regime_examples",
+        note=(
+            "The engine's three test discriminants and labels: `(1, 1, 2)` is "
+            "critical, `(1, 1, 3)` overdamped, `(1, 1, 1)` underdamped."
+        ),
+        lean=(
+            "theorem mp_regime_examples :\n"
+            "    mpDiscriminant 1 1 2 = 0 ∧ mpDiscriminant 1 1 3 = 5 ∧\n"
+            "      mpDiscriminant 1 1 1 = -3 := by\n"
+            "  norm_num [mpDiscriminant]\n"
+        ),
+        holds=lambda: (
+            mp_operator.mp_discriminant(1.0, 1.0, 2.0) == 0.0
+            and mp_operator.mp_discriminant(1.0, 1.0, 3.0) == 5.0
+            and mp_operator.mp_discriminant(1.0, 1.0, 1.0) == -3.0
+            and mp_operator.mp_regime(1.0, 1.0, 2.0) == "critical"
+            and mp_operator.mp_regime(1.0, 1.0, 3.0) == "overdamped"
+            and mp_operator.mp_regime(1.0, 1.0, 1.0) == "underdamped"
+        ),
+    )
+
+
 def certificates() -> tuple[Certificate, ...]:
     """Return every concrete certificate, in a deterministic order."""
     return (
@@ -204,6 +229,7 @@ def certificates() -> tuple[Certificate, ...]:
         _phase_certificate(),
         _mobius_certificate(),
         _unit_inverse_certificate(),
+        _mp_regime_certificate(),
         _liouvillian_certificate(),
     )
 

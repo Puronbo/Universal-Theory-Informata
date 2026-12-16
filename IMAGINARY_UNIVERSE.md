@@ -264,12 +264,15 @@ them, and emits `lean/Model/Certificates.lean`:
   layers;
 - `unit_inverse_three_seven` — the engine's modular inverse `3⁻¹ = 5 (mod 7)`
   satisfies `3 · 5 = 1` in `ZMod 7`;
+- `mp_regime_examples` — the engine's three test discriminants `0`, `5`, `-3`
+  and their critical/overdamped/underdamped labels;
 - `liouvillian_diag_offdiag` — `[diag(1, -1), E01] = 2 E01` in both layers.
 
 These are certificates, not general theorems: they claim agreement on the listed
-inputs. The general statements stay in `Phase`, `Superoperator`, `AIMath`, and
-`Impedance`. `python -m model.certify --check` fails if the committed file has
-drifted from the engine, so the bridge is enforced rather than decorative.
+inputs. The general statements stay in `Phase`, `Superoperator`, `AIMath`,
+`Impedance`, `Mobius`, and `MPOperator`. `python -m model.certify --check` fails
+if the committed file has drifted from the engine, so the bridge is enforced
+rather than decorative.
 
 The same increment fixed a structural defect: the `module`-mode Lean files
 imported mathlib privately and declared nothing `public`, so their theorems were
@@ -312,11 +315,32 @@ Lean's division is total, so the involution theorem also holds at the pole,
 where both sides are zero; the Python call raises there. The theorem is the
 algebraic statement, not a claim about the Python control flow.
 
+### 3.8 The discriminant classifies the roots
+
+`model.mp_operator` labels the characteristic equation
+`α r² − λ r + β = 0` as overdamped, critical, or underdamped according to the
+sign of `Δ = λ² − 4αβ`. `lean/Model/MPOperator.lean` proves that the label is
+the standard one:
+
+- `mpDiscriminant_eq_discrim` — the engine's `Δ` is mathlib's discriminant of
+  `α r² − λ r + β`;
+- `mpRoots_eq` — for `α ≠ 0` and `s² = Δ`, the two values `(λ ± s)/(2α)` are
+  exactly the roots; `mpRoots_vieta` gives their sum and product;
+- `mpCritical_double_root` — `Δ = 0` means the root `λ/(2α)` is unique;
+- `mpOverdamped_two_roots` — `Δ > 0` means two distinct real roots;
+- `mpUnderdamped_no_real_root` — `Δ < 0` means the real polynomial has no real
+  zero, which is why the engine returns a conjugate pair.
+
+The last statement is the boundary: it says the real equation has no solution,
+not that the complex branch is verified. `mp_regime_examples` pins the three
+engine test values and labels to Lean.
+
 ## 4. Mapping to existing modules
 
 | Source theme | Existing module |
 |---|---|
 | Reciprocal involution and poles | `model.mobius`, `model.antithesis`, `model.fold`; `lean/Model/Mobius.lean` |
+| Fold/unfold discriminant and regimes | `model.mp_operator`; `lean/Model/MPOperator.lean` |
 | Duality and pole strings | `model.duality`, `model.lattice` |
 | Net-zero / ternary bookkeeping | `model.ternary` |
 | Entropy and information loss | `model.antithesis`, `model.clock` |

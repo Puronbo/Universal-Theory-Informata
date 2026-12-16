@@ -41,8 +41,14 @@
 - **Success:** `lake build` compiles `erodePair_sum` in `lean/Model/Erosion.lean`.
 
 ### R6. Upgrade Lean to mathlib
-- **Task:** Add mathlib dependency to `lean/lakefile.toml`; rebuild.
-- **Success:** `lake build` still clean with mathlib; enables number-theory proofs.
+- **Status:** **Done.** `lean/lakefile.toml` depends on mathlib and `lake build`
+  is clean at 18,000+ jobs. One defect surfaced later and was fixed: module-mode
+  files imported mathlib privately and declared nothing `public`, so their
+  theorems were invisible to importers. They now use `public import` plus
+  `@[expose] public section`.
+- **Task:** None; number-theory proofs are available.
+- **Success:** `lake build` clean with mathlib; `import Model.Phase` resolves
+  `phaseFactor`.
 
 ### R7. Meta-audit automation
 - **Task:** Extend `validate_claims.py` to also check that every axiom has a cross-reference in `CONNECTIONS.md`. **Done**, and extended further: it now checks that every `lean/Model/<module>.lean` path cited in the docs exists and that every Lean-shaped theorem name cited beside it is a real declaration. Negative tests cover a renamed theorem and a missing module.
