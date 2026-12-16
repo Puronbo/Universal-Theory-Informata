@@ -1,6 +1,8 @@
 module
 
-import Mathlib
+public import Mathlib
+
+@[expose] public section
 
 /-!
 # Antithesis: involutions, contractions, and nilpotents

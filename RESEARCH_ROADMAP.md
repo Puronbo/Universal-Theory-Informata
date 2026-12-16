@@ -31,17 +31,22 @@
 - **Tool:** Lean 4 + mathlib.
 
 ### R5. Prove erosion preserves net-zero in Lean
-- **Status:** Attempted via induction on `sum_erase` helper. Blocked: `List.erase_cons_tail` condition requires converting propositional `x != a` to boolean; `of_decide_eq_true` path stalled. Concrete cases verified with `native_decide`.
-- **Task:** Define `erodePairs` on `List Ternary` and prove `listSum (erodePairs xs) = listSum xs`.
-- **Success:** Theorem compiles in `lean/Model/Erosion.lean`.
+- **Status:** **Done for `List Int`.** `lean/Model/Erosion.lean` defines `erodePair`
+  and proves `erodePair_sum`: if the list contains both `1` and `-1`, eroding one
+  of each leaves the sum unchanged. The helper `sum_erase_of_mem` is derived from
+  mathlib's `List.sum_erase` with `omega`; no `decide`-to-proposition detour is
+  needed. Concrete cases are still checked with `native_decide`.
+- **Task:** None for `List Int`. A `List Ternary` phrasing is redundant: `Ternary`
+  maps to `Int` through `ternaryToInt`, so the integer statement is the general one.
+- **Success:** `lake build` compiles `erodePair_sum` in `lean/Model/Erosion.lean`.
 
 ### R6. Upgrade Lean to mathlib
 - **Task:** Add mathlib dependency to `lean/lakefile.toml`; rebuild.
 - **Success:** `lake build` still clean with mathlib; enables number-theory proofs.
 
 ### R7. Meta-audit automation
-- **Task:** Extend `validate_claims.py` to also check that every axiom has a cross-reference in `CONNECTIONS.md`.
-- **Success:** Script exits 0 on current repo; fails on a deliberately broken copy.
+- **Task:** Extend `validate_claims.py` to also check that every axiom has a cross-reference in `CONNECTIONS.md`. **Done**, and extended further: it now checks that every `lean/Model/<module>.lean` path cited in the docs exists and that every Lean-shaped theorem name cited beside it is a real declaration. Negative tests cover a renamed theorem and a missing module.
+- **Success:** Script exits 0 on current repo; fails on a deliberately broken copy. Confirmed by `tests/test_audit.py`.
 
 ---
 

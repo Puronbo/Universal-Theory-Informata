@@ -249,6 +249,46 @@ None of these statements derives a physical law. They are the structural
 skeleton onto which the framework's metaphors can be hung without pretending
 that the hanging is a proof.
 
+### 3.5 The two layers now meet
+
+Until now the Python engine and the Lean core were independent: a Python test
+asserted what the engine returns, a Lean theorem asserted what is true, and
+nothing connected the two. `model/certify.py` closes that gap for concrete
+inputs. It reads values from the engine, asserts that the engine still produces
+them, and emits `lean/Model/Certificates.lean`:
+
+- `odd_a_accepts_ab` / `odd_a_rejects_b` — the transition table is rendered
+  from the Python automaton itself, so the Lean fact is about the same machine;
+- `intensity_three_four` — `|3 + 4i|^2 = 25` in both layers;
+- `liouvillian_diag_offdiag` — `[diag(1, -1), E01] = 2 E01` in both layers.
+
+These are certificates, not general theorems: they claim agreement on the listed
+inputs. The general statements stay in `Phase`, `Superoperator`, `AIMath`, and
+`Impedance`. `python -m model.certify --check` fails if the committed file has
+drifted from the engine, so the bridge is enforced rather than decorative.
+
+The same increment fixed a structural defect: the `module`-mode Lean files
+imported mathlib privately and declared nothing `public`, so their theorems were
+invisible to any importing module. Each now opens
+`@[expose] public section`, and `lean/Model.lean` imports `Certificates`, which
+is what forces the export surface to stay real.
+
+### 3.6 Resonance is proved, not asserted
+
+`lean/Model/Impedance.lean` replaces a floating-point smoke test
+(`resonanceW0 1.0 1.0 = 1.0` by `native_decide`) with the real-number
+statement. For `L, C > 0`:
+
+\[
+\Omega = \frac{1}{\sqrt{LC}},\qquad
+\Omega^2 (LC) = 1,\qquad
+\Omega L - \frac{1}{\Omega C} = 0.
+\]
+
+So the series impedance at resonance is real and equal to `R`
+(`seriesImpedance_at_resonance`). The `Float` definitions remain for parity with
+the Python module; the theorems no longer rest on IEEE-754 evaluation.
+
 ## 4. Mapping to existing modules
 
 | Source theme | Existing module |
@@ -262,6 +302,8 @@ that the hanging is a proof.
 | CP tilt and the broken mirror | `model.clock` |
 | Hidden phase and intensity | `model.phase` (new) |
 | Operator-for-operators | `model.superoperator` (new) |
+| Resonant impedance | `model.impedance`; `lean/Model/Impedance.lean` |
+| Engine-to-proof bridge | `model.certify`; `lean/Model/Certificates.lean` |
 
 The follow-up passage on the "force of becoming one" is audited separately in
 `BECOMING_ONE.md`; it adds the double-well instability and the resolvent-pole
@@ -292,6 +334,7 @@ ruff check .
 black --check model cli.py validate_claims.py tests examples
 mypy model cli.py
 python validate_claims.py
+python -m model.certify --check
 cd lean && lake build
 ```
 
@@ -299,12 +342,18 @@ The tests check unit-modulus phases, global-phase invariance of intensity,
 quarter-turn order four, Liouvillian self-adjointness under the
 Hilbert–Schmidt product, zero-mode/commutant dimensions, the traceless and
 negation-symmetric Liouvillian spectrum, the fold/log identity, the
-fold-contraction law, binomial rank counts, and input validation.
+fold-contraction law, binomial rank counts, and input validation. The
+certificate tests check that every generated Lean fact still matches the
+engine, and that the committed `Certificates.lean` is not stale.
 
 ## 7. Open questions
 
 1. Can the phase layer be tied to the existing `impedance` complex response
-   without turning the analogy into a claim?
+   without turning the analogy into a claim? **Partially answered.** The
+   impedance side is proved: at `w = 1/sqrt(LC)` the reactance vanishes and the
+   series impedance is real (`lean/Model/Impedance.lean`). Whether the phase of
+   `Z` should be *identified* with the phase in `model.phase` remains a
+   modelling choice, not a theorem.
 2. ~~Is there a useful finite-dimensional model of the commutant tower
    `L_H`, `L_{L_H}`, ... that stays within the standard library?~~
    **Resolved in the matrix case.** `commutant_basis` computes each commutant

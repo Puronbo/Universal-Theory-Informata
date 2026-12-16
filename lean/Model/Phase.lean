@@ -1,6 +1,6 @@
 module
 
-import Mathlib
+public import Mathlib
 
 /-!
 # Phase: the unit circle, intensity, and the quotient by global phase
@@ -17,6 +17,8 @@ complex arithmetic:
 
 These are standard complex-number identities, not physical claims.
 -/
+
+@[expose] public section
 
 namespace Model
 

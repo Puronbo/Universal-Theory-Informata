@@ -88,6 +88,7 @@ ignore = [
 "game_engine.py" = ["T201"]
 "run_all.py" = ["T201"]
 "validate_claims.py" = ["T201"]
+"model/certify.py" = ["T201"]
 "examples/*" = ["T201"]
 "*.ipynb" = ["T201"]
 

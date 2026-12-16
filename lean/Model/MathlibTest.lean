@@ -1,6 +1,8 @@
 module
 
-import Mathlib
+public import Mathlib
+
+@[expose] public section
 
 -- Net-zero: a +1 and -1 pair sums to zero (mathlib List.sum)
 theorem net_zero_pair : ([1, -1] : List Int).sum = 0 := by

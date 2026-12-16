@@ -60,15 +60,15 @@ def generate_crossref_table() -> str:
     return "\n".join(lines)
 
 
-def check_engine_refs() -> list[tuple[str, str]]:
-    """Return (file, name) pairs for `model.<name>` references that do not exist."""
-    src = (ROOT / "model" / "__init__.py").read_text(encoding="utf-8")
+def model_names(root: pathlib.Path = ROOT) -> set[str]:
+    """Return every public Python name that `model.<name>` may refer to."""
+    src = (root / "model" / "__init__.py").read_text(encoding="utf-8")
     all_match = re.search(r"__all__\s*=\s*\[(.*?)\]", src, re.DOTALL)
     known: set[str] = set()
     if all_match:
         known.update(re.findall(r'"([^"]+)"', all_match.group(1)))
 
-    for mod_file in (ROOT / "model").glob("*.py"):
+    for mod_file in (root / "model").glob("*.py"):
         if mod_file.name == "__init__.py":
             continue
         known.add(mod_file.stem)  # module names are valid `model.<name>` targets
@@ -83,7 +83,12 @@ def check_engine_refs() -> list[tuple[str, str]]:
                 for target in node.targets:
                     if isinstance(target, ast.Name):
                         known.add(target.id)
+    return known
 
+
+def check_engine_refs() -> list[tuple[str, str]]:
+    """Return (file, name) pairs for `model.<name>` references that do not exist."""
+    known = model_names()
     missing: list[tuple[str, str]] = []
     for md in ROOT.glob("*.md"):
         for match in re.finditer(
@@ -124,6 +129,58 @@ def check_cross_refs() -> list[str]:
     return [axiom for axiom in sorted(axioms) if axiom not in conn]
 
 
+LEAN_DECL = re.compile(
+    r"(?m)^\s*(?:noncomputable\s+)?(?:private\s+)?"
+    r"(?:theorem|lemma|def|abbrev|structure|inductive)\s+([A-Za-z_][A-Za-z0-9_]*)"
+)
+LEAN_PATH = re.compile(r"lean/Model/([A-Za-z0-9_]+)\.lean")
+# Lean/mathlib vocabulary that may legitimately appear in prose next to a citation.
+LEAN_BUILTINS = {"native_decide", "of_decide_eq_true"}
+
+
+def lean_inventory(root: pathlib.Path = ROOT) -> tuple[set[str], dict[str, set[str]]]:
+    """Return every Lean declaration name and its per-module breakdown."""
+    names: set[str] = set()
+    per_module: dict[str, set[str]] = {}
+    for path in sorted((root / "lean" / "Model").glob("*.lean")):
+        found = set(LEAN_DECL.findall(path.read_text(encoding="utf-8")))
+        per_module[path.stem] = found
+        names |= found
+    return names, per_module
+
+
+def check_lean_refs(root: pathlib.Path = ROOT) -> list[tuple[str, str, str]]:
+    """Return (doc, kind, name) for Lean citations that do not resolve.
+
+    The docs cite `lean/Model/X.lean` and theorem names beside it. Both are
+    checked: the cited module must exist, and every Lean-shaped backticked
+    identifier in that paragraph must be a declaration in the Lean sources (or
+    a public Python name, since the two layers are often named the same).
+    """
+    lean_names, per_module = lean_inventory(root)
+    python_names = model_names(root)
+    shape = re.compile(
+        r"^[a-z][A-Za-z0-9]*(?:_[A-Za-z0-9]+)+$|^[a-z][A-Za-z0-9]*[A-Z][A-Za-z0-9]*$"
+    )
+    problems: list[tuple[str, str, str]] = []
+    for md in sorted(root.glob("*.md")):
+        text = md.read_text(encoding="utf-8")
+        for para in re.split(r"\n\s*\n", text):
+            cited = LEAN_PATH.findall(para)
+            if not cited:
+                continue
+            for module in cited:
+                if module not in per_module:
+                    problems.append((md.name, "module", f"lean/Model/{module}.lean"))
+            for token in re.findall(r"`([^`]+)`", para):
+                if not shape.match(token):
+                    continue
+                if token in LEAN_BUILTINS or token in python_names or token in lean_names:
+                    continue
+                problems.append((md.name, "declaration", token))
+    return problems
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--generate-crossref", action="store_true")
@@ -153,9 +210,17 @@ def main() -> int:
             print(f"  {axiom}")
         return 1
 
+    missing_lean = check_lean_refs()
+    if missing_lean:
+        print("LEAN CITATIONS NOT FOUND:")
+        for doc, kind, name in missing_lean:
+            print(f"  {doc}: {kind} {name}")
+        return 1
+
     print("Meta-audit: no overclaim phrases found.")
     print("Model references: all valid.")
     print("Axioms: all present in CONNECTIONS.md.")
+    print("Lean citations: all resolve.")
     return 0
 
 

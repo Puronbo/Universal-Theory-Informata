@@ -131,10 +131,28 @@ All notable changes to this project are documented here. The format follows
   Hamiltonian is self-adjoint, that its kernel is the commutant, that the
   commutant is closed under sums and products, and that
   `Comm(Comm(Comm(H))) = Comm(H)`.
-- `lean/Model/Phase.lean`: Lean mirror of the phase layer — unit phase,
+- `lean/Model/Phase.lean`: Lean mirror of the phase layer - unit phase,
   global-phase invariance of intensity, the unit ratio for equal intensity, the
   Pythagorean form and parallelogram law for intensity, and the fourfold quarter
   turn.
+- `lean/Model/Impedance.lean`: the real-number resonance statement that the
+  float smoke test only approximated — `Omega^2 (LC) = 1`, the reactance
+  vanishes at `Omega = 1/sqrt(LC)`, and the series impedance is real and equal
+  to `R` there.
+- `lean/Model/Erosion.lean`: `erodePair` and `erodePair_sum`, which proves that
+  eroding one `1` and one `-1` preserves the sum; `sum_erase_of_mem` derives the
+  helper from mathlib's `List.sum_erase`. This closes roadmap item R5.
+- `model/certify.py` and `lean/Model/Certificates.lean`: the certificate bridge.
+  The generator reads concrete values from the engine, checks that the engine
+  still produces them, and emits Lean facts for the same automaton table,
+  intensity, and Liouvillian action. `python -m model.certify --check` fails if
+  the committed file is stale.
+- `validate_claims.py` now checks Lean citations: every `lean/Model/<module>.lean` path
+  in the docs must exist, and every Lean-shaped name cited beside it must be a
+  declaration in the Lean sources.
+- The `module`-mode Lean files now use `public import` and
+  `@[expose] public section`. Previously they compiled but exported nothing, so
+  no importing module could use their theorems.
 - `model/symmetry_breaking.py`: classical double-well potential, stable minima,
   curvature, and a toy vacuum expectation value.
 - `model/spacebar.py`: candidate parameters of the press — Compton period,
@@ -254,7 +272,7 @@ All notable changes to this project are documented here. The format follows
 - `search_text` compiles regexes once.
 - README, module counts, commands, and validation status refreshed.
 - Closed the remaining coverage gaps: the test suite now covers every statement
-  and branch in `model/` (1597 tests, 100.00%).
+  and branch in `model/` (1612 tests, 100.00%).
 - `poincare_distance` rejects non-finite coordinates instead of treating a NaN
   denominator as zero distance.
 - Corrected the antithesis wording: the contraction `g(x) = r x` is invertible
