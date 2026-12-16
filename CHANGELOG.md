@@ -142,11 +142,14 @@ All notable changes to this project are documented here. The format follows
 - `lean/Model/Erosion.lean`: `erodePair` and `erodePair_sum`, which proves that
   eroding one `1` and one `-1` preserves the sum; `sum_erase_of_mem` derives the
   helper from mathlib's `List.sum_erase`. This closes roadmap item R5.
+- `lean/Model/Mobius.lean`: fractional linear maps as matrix actions —
+  composition is matrix multiplication, scaling invariance, the reciprocal as an
+  order-two matrix, and the fixed-point equation.
 - `model/certify.py` and `lean/Model/Certificates.lean`: the certificate bridge.
   The generator reads concrete values from the engine, checks that the engine
   still produces them, and emits Lean facts for the same automaton table,
-  intensity, and Liouvillian action. `python -m model.certify --check` fails if
-  the committed file is stale.
+  intensity, Möbius application, modular inverse, and Liouvillian action.
+  `python -m model.certify --check` fails if the committed file is stale.
 - `validate_claims.py` now checks Lean citations: every `lean/Model/<module>.lean` path
   in the docs must exist, and every Lean-shaped name cited beside it must be a
   declaration in the Lean sources.
@@ -272,7 +275,7 @@ All notable changes to this project are documented here. The format follows
 - `search_text` compiles regexes once.
 - README, module counts, commands, and validation status refreshed.
 - Closed the remaining coverage gaps: the test suite now covers every statement
-  and branch in `model/` (1612 tests, 100.00%).
+  and branch in `model/` (1613 tests, 100.00%).
 - `poincare_distance` rejects non-finite coordinates instead of treating a NaN
   denominator as zero distance.
 - Corrected the antithesis wording: the contraction `g(x) = r x` is invertible

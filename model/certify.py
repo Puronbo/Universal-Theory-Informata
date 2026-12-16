@@ -23,7 +23,7 @@ import pathlib
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 
-from . import ai_math, phase, superoperator
+from . import ai_math, mobius, phase, superoperator, unit_group
 
 __all__ = ["Certificate", "certificates", "render", "main", "DEFAULT_TARGET"]
 
@@ -39,6 +39,7 @@ public meta import Model.AIMath
 public import Model.AIMath
 public import Model.Phase
 public import Model.Superoperator
+public import Model.Mobius
 
 /-!
 # Certificates: concrete engine results checked in Lean
@@ -153,6 +154,29 @@ def _phase_certificate() -> Certificate:
     )
 
 
+def _mobius_certificate() -> Certificate:
+    transform = mobius.Mobius(1, 2, 3, 4)
+    return Certificate(
+        name="mobius_apply_example",
+        note="`(z + 2) / (3 z + 4)` at `z = 0` is `1/2` in the engine and in Lean.",
+        lean=(
+            "theorem mobius_apply_example :\n"
+            "    matApply !![(1 : ℚ), 2; 3, 4] 0 = 1 / 2 := by\n"
+            "  norm_num [matApply]\n"
+        ),
+        holds=lambda: transform(0) == 0.5,
+    )
+
+
+def _unit_inverse_certificate() -> Certificate:
+    return Certificate(
+        name="unit_inverse_three_seven",
+        note="The engine's inverse of `3` modulo `7` is `5`, and `3 * 5 = 1` in `ZMod 7`.",
+        lean=("theorem unit_inverse_three_seven : (3 : ZMod 7) * 5 = 1 := by\n  decide\n"),
+        holds=lambda: unit_group.unit_inverse(3, 7) == 5,
+    )
+
+
 def _liouvillian_certificate() -> Certificate:
     hamiltonian = ((1 + 0j, 0j), (0j, -1 + 0j))
     observable = ((0j, 1 + 0j), (0j, 0j))
@@ -178,6 +202,8 @@ def certificates() -> tuple[Certificate, ...]:
     return (
         *_automaton_certificates(),
         _phase_certificate(),
+        _mobius_certificate(),
+        _unit_inverse_certificate(),
         _liouvillian_certificate(),
     )
 

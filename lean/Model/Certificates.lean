@@ -6,6 +6,7 @@ public meta import Model.AIMath
 public import Model.AIMath
 public import Model.Phase
 public import Model.Superoperator
+public import Model.Mobius
 
 /-!
 # Certificates: concrete engine results checked in Lean
@@ -37,6 +38,15 @@ theorem odd_a_rejects_b : ¬ accepts oddTable {1} 0 [1] := by
 /-- The engine's intensity `|3 + 4i|^2 = 25` is exact. -/
 theorem intensity_three_four : intensity (3 + 4 * Complex.I) = 25 := by
   norm_num [intensity, Complex.normSq_apply]
+
+/-- `(z + 2) / (3 z + 4)` at `z = 0` is `1/2` in the engine and in Lean. -/
+theorem mobius_apply_example :
+    matApply !![(1 : ℚ), 2; 3, 4] 0 = 1 / 2 := by
+  norm_num [matApply]
+
+/-- The engine's inverse of `3` modulo `7` is `5`, and `3 * 5 = 1` in `ZMod 7`. -/
+theorem unit_inverse_three_seven : (3 : ZMod 7) * 5 = 1 := by
+  decide
 
 /-- `[diag(1, -1), E01] = 2 E01` in the engine and in Lean. -/
 theorem liouvillian_diag_offdiag :

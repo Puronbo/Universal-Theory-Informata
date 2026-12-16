@@ -30,6 +30,11 @@ def test_render_names_every_certificate():
         assert f"theorem {cert.name}" in source or f"def {cert.name}" in source
 
 
+def test_certificate_names_are_unique():
+    names = [cert.name for cert in certificates()]
+    assert len(names) == len(set(names))
+
+
 def test_render_rejects_a_broken_certificate():
     broken = Certificate(
         name="broken_claim",

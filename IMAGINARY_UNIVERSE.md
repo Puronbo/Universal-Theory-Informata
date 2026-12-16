@@ -260,6 +260,10 @@ them, and emits `lean/Model/Certificates.lean`:
 - `odd_a_accepts_ab` / `odd_a_rejects_b` — the transition table is rendered
   from the Python automaton itself, so the Lean fact is about the same machine;
 - `intensity_three_four` — `|3 + 4i|^2 = 25` in both layers;
+- `mobius_apply_example` — `(z + 2)/(3z + 4)` at `z = 0` is `1/2` in both
+  layers;
+- `unit_inverse_three_seven` — the engine's modular inverse `3⁻¹ = 5 (mod 7)`
+  satisfies `3 · 5 = 1` in `ZMod 7`;
 - `liouvillian_diag_offdiag` — `[diag(1, -1), E01] = 2 E01` in both layers.
 
 These are certificates, not general theorems: they claim agreement on the listed
@@ -289,11 +293,30 @@ So the series impedance at resonance is real and equal to `R`
 (`seriesImpedance_at_resonance`). The `Float` definitions remain for parity with
 the Python module; the theorems no longer rest on IEEE-754 evaluation.
 
+### 3.7 Inversion is an order-two matrix
+
+`model.mobius` represents `z ↦ (az + b)/(cz + d)` by its matrix and composes
+maps by matrix multiplication. `lean/Model/Mobius.lean` proves that the
+representation behaves:
+
+- composition is multiplication (`matApply_mul`);
+- scaling the matrix by a nonzero scalar does not change the map
+  (`matApply_smul`), which is why the adjugate serves as the inverse;
+- the reciprocal is `[[0, 1], [1, 0]]` (`inversionMat_apply`), its square is the
+  identity (`inversionMat_mul_self`), and applying it twice returns the argument
+  (`matApply_inversion_involution`);
+- fixed points solve `cz² + (d − a)z − b = 0` (`matApply_fixed_iff`), the
+  equation `Mobius.fixed_points` solves numerically.
+
+Lean's division is total, so the involution theorem also holds at the pole,
+where both sides are zero; the Python call raises there. The theorem is the
+algebraic statement, not a claim about the Python control flow.
+
 ## 4. Mapping to existing modules
 
 | Source theme | Existing module |
 |---|---|
-| Reciprocal involution and poles | `model.mobius`, `model.antithesis`, `model.fold` |
+| Reciprocal involution and poles | `model.mobius`, `model.antithesis`, `model.fold`; `lean/Model/Mobius.lean` |
 | Duality and pole strings | `model.duality`, `model.lattice` |
 | Net-zero / ternary bookkeeping | `model.ternary` |
 | Entropy and information loss | `model.antithesis`, `model.clock` |
