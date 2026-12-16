@@ -150,10 +150,16 @@ All notable changes to this project are documented here. The format follows
   root at `Δ = 0`, two distinct real roots at `Δ > 0`, and no real root at
   `Δ < 0`. The last theorem is the honest boundary of the float model: it says
   the real equation has no solution, not that the complex branch is verified.
+- `lean/Model/Recursion.lean`: the logistic map's exact fixed points (`0` and
+  `1 - 1/r`), invariance of a fixed point under every iterate, the slope
+  `2 - r` at the nontrivial point, and the linear stability window
+  `1 < r < 3`. The Collatz spine identity is proved for every `k`, replacing
+  the two `native_decide` instances. This closes roadmap item R4.
 - `model/certify.py` and `lean/Model/Certificates.lean`: the certificate bridge.
   The generator reads concrete values from the engine, checks that the engine
   still produces them, and emits Lean facts for the same automaton table,
-  intensity, Möbius application, modular inverse, and Liouvillian action.
+  intensity, Möbius application, modular inverse, MP discriminant regimes, and
+  logistic fixed point, plus the Liouvillian action.
   `python -m model.certify --check` fails if the committed file is stale.
 - `validate_claims.py` now checks Lean citations: every `lean/Model/<module>.lean` path
   in the docs must exist, and every Lean-shaped name cited beside it must be a

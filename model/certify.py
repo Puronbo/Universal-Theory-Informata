@@ -23,7 +23,7 @@ import pathlib
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 
-from . import ai_math, mobius, mp_operator, phase, superoperator, unit_group
+from . import ai_math, mobius, mp_operator, phase, superoperator, timeline, unit_group
 
 __all__ = ["Certificate", "certificates", "render", "main", "DEFAULT_TARGET"]
 
@@ -41,6 +41,7 @@ public import Model.Phase
 public import Model.Superoperator
 public import Model.Mobius
 public import Model.MPOperator
+public import Model.Recursion
 
 /-!
 # Certificates: concrete engine results checked in Lean
@@ -178,6 +179,18 @@ def _unit_inverse_certificate() -> Certificate:
     )
 
 
+def _logistic_certificate() -> Certificate:
+    return Certificate(
+        name="logistic_fixed_half",
+        note="The engine's logistic map with `r = 2` fixes `1/2`.",
+        lean=(
+            "theorem logistic_fixed_half : logistic 2 (1 / 2) = 1 / 2 := by\n"
+            "  norm_num [logistic]\n"
+        ),
+        holds=lambda: timeline.logistic(2.0)(0.5) == 0.5,
+    )
+
+
 def _liouvillian_certificate() -> Certificate:
     hamiltonian = ((1 + 0j, 0j), (0j, -1 + 0j))
     observable = ((0j, 1 + 0j), (0j, 0j))
@@ -230,6 +243,7 @@ def certificates() -> tuple[Certificate, ...]:
         _mobius_certificate(),
         _unit_inverse_certificate(),
         _mp_regime_certificate(),
+        _logistic_certificate(),
         _liouvillian_certificate(),
     )
 

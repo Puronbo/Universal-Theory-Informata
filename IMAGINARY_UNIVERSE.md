@@ -266,6 +266,7 @@ them, and emits `lean/Model/Certificates.lean`:
   satisfies `3 · 5 = 1` in `ZMod 7`;
 - `mp_regime_examples` — the engine's three test discriminants `0`, `5`, `-3`
   and their critical/overdamped/underdamped labels;
+- `logistic_fixed_half` — the engine's logistic map with `r = 2` fixes `1/2`;
 - `liouvillian_diag_offdiag` — `[diag(1, -1), E01] = 2 E01` in both layers.
 
 These are certificates, not general theorems: they claim agreement on the listed
@@ -335,12 +336,37 @@ The last statement is the boundary: it says the real equation has no solution,
 not that the complex branch is verified. `mp_regime_examples` pins the three
 engine test values and labels to Lean.
 
+### 3.9 The logistic map's exact fixed points
+
+`model.timeline.logistic r` is `x ↦ r x (1 − x)`, and
+`tests/test_timeline.py` checks numerically that `r = 2.5` converges to
+`1 − 1/r`. `lean/Model/Recursion.lean` proves the exact statements behind the
+test:
+
+- `logistic_fixed_iff` — for `r ≠ 0`, the only fixed points are `0` and
+  `1 − 1/r`;
+- `logistic_iterate_fixed` — a fixed point is fixed by every iterate;
+- `logistic_slope_nontrivial` — the slope at `1 − 1/r` is `2 − r`;
+- `logistic_stable_iff` — the linear stability criterion `|2 − r| < 1` is
+  exactly `1 < r < 3`, the first edge of the period-doubling cascade.
+
+The numeric routine `iterate` stops on a tolerance, so its convergence is a
+claim about the float loop. These theorems identify the exact fixed points and
+the linear threshold; they do not claim that `iterate` reaches them from every
+starting value.
+
+The same file now proves the Collatz spine identity
+`4^(k+1) = 3 · spine(k) + 1` for every `k`
+(`collatzSpine_sum`, from `collatzSpine_dvd`), replacing two `native_decide`
+instances with the general statement.
+
 ## 4. Mapping to existing modules
 
 | Source theme | Existing module |
 |---|---|
 | Reciprocal involution and poles | `model.mobius`, `model.antithesis`, `model.fold`; `lean/Model/Mobius.lean` |
 | Fold/unfold discriminant and regimes | `model.mp_operator`; `lean/Model/MPOperator.lean` |
+| Recursion fixed points and stability | `model.recursion`, `model.timeline`; `lean/Model/Recursion.lean` |
 | Duality and pole strings | `model.duality`, `model.lattice` |
 | Net-zero / ternary bookkeeping | `model.ternary` |
 | Entropy and information loss | `model.antithesis`, `model.clock` |

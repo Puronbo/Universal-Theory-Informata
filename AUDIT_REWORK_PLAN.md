@@ -126,7 +126,7 @@ Many functions have hardcoded thresholds:
 ### 13. Lean 4 Formalization
 - All Lean files are skeletons with `sorry` or minimal proofs
 - Should be fleshed out to match engine.py functionality
-- **Resolved (v0.2.0):** no `sorry` remains; `lake build` succeeds (18,110 jobs).
+- **Resolved (v0.2.0):** no `sorry` remains; `lake build` succeeds (18,130 jobs).
   The core still mirrors selected algebraic facts, not the physical interpretation.
 
 ### 14. Examples

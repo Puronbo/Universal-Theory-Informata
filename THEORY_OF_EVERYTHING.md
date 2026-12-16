@@ -87,7 +87,7 @@ A self-generating, self-correcting, immortal loop with no leftovers.
 ## 6. Verification
 
 - **Python:** 66/66 tests pass (`tests/`).
-- **Lean 4:** clean build (18,108 jobs, mathlib integrated).
+- **Lean 4:** clean build (18,130 jobs, mathlib integrated).
 - **Meta-audit:** no overclaim phrases; all engine references valid.
 - **CI:** `.github/workflows/ci.yml`.
 

@@ -8,6 +8,7 @@ public import Model.Phase
 public import Model.Superoperator
 public import Model.Mobius
 public import Model.MPOperator
+public import Model.Recursion
 
 /-!
 # Certificates: concrete engine results checked in Lean
@@ -54,6 +55,10 @@ theorem mp_regime_examples :
     mpDiscriminant 1 1 2 = 0 ∧ mpDiscriminant 1 1 3 = 5 ∧
       mpDiscriminant 1 1 1 = -3 := by
   norm_num [mpDiscriminant]
+
+/-- The engine's logistic map with `r = 2` fixes `1/2`. -/
+theorem logistic_fixed_half : logistic 2 (1 / 2) = 1 / 2 := by
+  norm_num [logistic]
 
 /-- `[diag(1, -1), E01] = 2 E01` in the engine and in Lean. -/
 theorem liouvillian_diag_offdiag :

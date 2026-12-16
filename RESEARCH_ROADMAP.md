@@ -26,9 +26,18 @@
 ## Tier 2 — Formal (machine-checkable)
 
 ### R4. Formalize recursion operator \(f\)
-- **Task:** Pick a concrete family (logistic, Kené, Mandelbrot) and define \(f\) with a fixed-point theorem in Lean.
-- **Success:** `lean/Model/Recursion.lean` contains a nontrivial theorem (not just `rfl`/`native_decide`).
-- **Tool:** Lean 4 + mathlib.
+- **Status:** **Done for the logistic family.** `lean/Model/Recursion.lean`
+  defines `logistic r x = r x (1 - x)` and proves `logistic_fixed_iff` (the fixed
+  points are exactly `0` and `1 - 1/r`), `logistic_iterate_fixed`,
+  `logistic_slope_nontrivial` (the slope at the nontrivial point is `2 - r`), and
+  `logistic_stable_iff` (linear stability is exactly `1 < r < 3`). The file also
+  proves the Collatz spine identity for every `k`, so the two former
+  `native_decide` instances are gone.
+- **Task:** A complex family (Kené/Mandelbrot escape) is not formalized: escape
+  radii are float decisions, and the exact Julia/Mandelbrot geometry is a much
+  larger development.
+- **Success:** `lake build` compiles the fixed-point theorem, which is not `rfl`
+  or `native_decide`.
 
 ### R5. Prove erosion preserves net-zero in Lean
 - **Status:** **Done for `List Int`.** `lean/Model/Erosion.lean` defines `erodePair`
